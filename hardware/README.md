@@ -1,13 +1,16 @@
 # Matériel TES-HOME Hub
 
-Révision 0.1 : schéma de conception, carte KiCad placée (pas encore routée) et boîtier imprimable.
-Rien n'est encore fabriqué.
+Révision 0.1 : schéma de conception, carte KiCad placée et routée automatiquement (Freerouting), boîtier
+imprimable. Rien n'est encore fabriqué : la carte doit être relue par un électronicien avant la commande.
 
 | Fichier | Contenu |
 | --- | --- |
 | [schema/teshome-hub-rev0.1.pdf](schema/teshome-hub-rev0.1.pdf) | Schéma électrique, 5 feuilles (alimentation, ESP32-S3 + H2, Ethernet, liaisons Felicity, interface) |
 | [schema/netlist.csv](schema/netlist.csv) | Liste des 87 réseaux et de leurs points |
-| [kicad/teshome-hub.kicad_pcb](kicad/teshome-hub.kicad_pcb) | Carte KiCad 7 : 107 composants placés, 4 couches, plans de masse, zones d'antenne et d'isolation. **Pistes non routées** |
+| [kicad/teshome-hub.kicad_pcb](kicad/teshome-hub.kicad_pcb) | Carte KiCad 7 : 107 composants, 4 couches, routée (1 204 segments, 224 vias), plans de masse, zones d'antenne et d'isolation |
+| [kicad/routage-dessus.png](kicad/routage-dessus.png), [kicad/routage-dessous.png](kicad/routage-dessous.png) | Vues du routage, dessus et dessous (miroir) |
+| [kicad/fabrication/](kicad/fabrication/) | Gerber + perçages en ZIP, BOM et positions : **brouillon, à ne pas commander avant relecture** |
+| `kicad/routage/` | Fichiers d'échange avec Freerouting (.dsn envoyé, .ses reçu) |
 | [kicad/placement-dessus.png](kicad/placement-dessus.png) | Vue du placement, face composants |
 | [kicad/bom-jlcpcb.csv](kicad/bom-jlcpcb.csv), [kicad/cpl-jlcpcb.csv](kicad/cpl-jlcpcb.csv) | Nomenclature et positions au format JLCPCB (références LCSC à compléter) |
 | [boitier/boitier-base.stl](boitier/boitier-base.stl), [boitier-couvercle.stl](boitier/boitier-couvercle.stl) | Boîtier à imprimer en 3D |
@@ -29,15 +32,26 @@ Rien n'est encore fabriqué.
 
 ## La carte KiCad (état au 18/12/2026)
 
-- Contrôle DRC : aucune erreur de placement (chevauchements, bords, zones interdites). Restent les 327
-  liaisons à router et des avertissements de sérigraphie (textes qui se chevauchent), à nettoyer au routage.
-- Couches : dessus (composants), masse, 3,3 V, dessous. Zone RS485 isolée (GND_ISO) séparée par une saignée
-  sous l'ADM2587E. Pas de cuivre devant les antennes des deux modules.
-- Le cavalier de terminaison 120 Ω est passé sur la barrette JP2 (2 × 5) : 3 cavaliers au total.
-- Points à vérifier sur les fiches avant fabrication : brochage du RJ45 HR911105A (LED, points milieux),
-  empreinte de l'ESP32-H2-MINI-1 (reprise de l'ESP32-C6-MINI-1, même famille), sens du bornier et de la
-  LED RGB, résistance RON du LM5164 (calculateur TI), brochage RS232 Felicity.
-- Remplir les zones de cuivre dans KiCad avec la touche B après ouverture.
+Chaîne de fabrication de la carte :
+1. `carte.py` crée la carte placée (sans pistes) depuis `schema.py`.
+2. Export Specctra (.dsn) depuis KiCad, couches internes déclarées « power » pour que le routeur ne coupe pas
+   les plans masse et 3,3 V, puis Freerouting (`-mp 40`).
+3. `import_ses.py` réimporte les pistes et vias dans la carte ; remplir les zones (touche B dans KiCad).
+
+Contrôle DRC après routage : toutes les liaisons sont faites sauf une (un bout de piste GND_ISO près de
+l'ADM2587E), aucune erreur d'isolement ni de piste trop proche. Restent à corriger à la main :
+- 11 pastilles reliées au plan de masse par un seul rayon thermique (elles ont aussi une piste) ;
+- 1 via GND_ISO isolée, la liaison GND_ISO manquante ;
+- des textes de sérigraphie qui se chevauchent ou mordent les pastilles.
+
+Points à faire vérifier par l'électronicien :
+- brochages pris sans fiche définitive : RJ45 HR911105A (LED, points milieux), ESP32-H2-MINI-1 (empreinte
+  reprise de l'ESP32-C6-MINI-1, même famille), bornier, LED RGB, RJ45 « FELICITY 232 » ;
+- résistance RON du LM5164 (calculateur TI) et largeur des pistes de puissance 12–60 V (le routeur a mis
+  0,25 mm partout, 2 tronçons à 0,1 mm) ;
+- paires Ethernet et USB (longueurs, impédance), retour de masse sous l'alimentation à découpage ;
+- distance d'isolement du RS485 (saignée sous l'ADM2587E, 2,5 kV) ;
+- le cavalier de terminaison 120 Ω est sur la barrette JP2 (2 × 5) : 3 cavaliers au total.
 
 ## Le boîtier en bref
 
@@ -56,7 +70,7 @@ Rien n'est encore fabriqué.
 | 1 | Valider le principe sur le kit Espressif + module RS485 (`docs/materiel-prototype.md`) | TES-HOME + Claude | Lecture d'un vrai Felicity, une prise Zigbee pilotée |
 | 2 | Relever le brochage RJ45 et les registres Modbus de chaque modèle Felicity vendu | TES-HOME | Profils dans `firmware/profiles/` |
 | 3 | ~~Saisir ce schéma dans KiCad~~ fait (carte placée) ; choisir les références LCSC exactes | Claude ou électronicien | Projet KiCad |
-| 4 | Router la carte (4 couches conseillées), zones d'antenne dégagées, isolation 2,5 kV du RS485, DRC | Électronicien | Fichiers Gerber + liste de placement |
+| 4 | ~~Router la carte~~ fait avec Freerouting ; corriger les points ci-dessus | Électronicien | Gerber définitifs |
 | 5 | Relecture du schéma et du routage par un électronicien | Électronicien | Corrections |
 | 6 | Fabriquer 5 à 10 cartes assemblées (JLCPCB ou PCBWay), imprimer les boîtiers | TES-HOME | Prototypes |
 | 7 | Tests : 12 à 60 V, inversion, surtension, chaleur 45 °C, 72 h sans arrêt, portée Zigbee dans une maison en béton, chaque modèle Felicity | TES-HOME + Claude | Rapport de tests |
