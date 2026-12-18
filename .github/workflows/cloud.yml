@@ -1,0 +1,56 @@
+name: Cloud et app web
+
+on:
+  push:
+    paths: ["cloud/**", "app/**", ".github/workflows/cloud.yml"]
+  pull_request:
+    paths: ["cloud/**", "app/**", ".github/workflows/cloud.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: App web (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: app-out
+          path: app/out
+          retention-days: 1
+
+  api:
+    name: API (Workers) et tests
+    needs: app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: app-out
+          path: app/out
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          WRANGLER_SEND_METRICS: "false"

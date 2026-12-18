@@ -18,7 +18,9 @@ dans le projet Claude TES-HOME SMART.
 | `firmware/profiles` | Profils par famille de convertisseurs Felicity | Format prêt, registres à relever |
 | `hardware/` | Schéma électrique, boîtier 3D, feuille de route jusqu'au produit | Rév. 0.1, à faire relire |
 | `docs/materiel-prototype.md` | Liste du matériel et câblage du kit | Prêt |
-| `cloud/`, `app/` | API Cloudflare et apps | Étape 3 |
+| `cloud/` | API Cloudflare Workers + D1, liaison sécurisée des boîtiers (Durable Objects) | Étape 3, fait, testé ; pas encore déployé |
+| `app/` | Site web Next.js (tableau de bord, éditeur de règles, réglages), base des apps Android/iPhone | Étape 3, fait |
+| `docs/protocole-cloud.md` | Protocole boîtier ↔ cloud (identité ECDSA, messages) | Prêt ; côté firmware à faire |
 
 ## Règle standard (modifiable par le client)
 
@@ -38,6 +40,13 @@ rallumé toutes les 30 s. Une commande manuelle du client est toujours respecté
 make -C firmware/test/host test
 ```
 
+Cloud et site web (détails dans `cloud/README.md`) :
+
+```bash
+cd app && npm ci && npm run build
+cd ../cloud && npm ci && npm run typecheck && npm test
+```
+
 ## Compiler pour le boîtier
 
 ESP-IDF 5.4 ou plus récent :
@@ -52,4 +61,6 @@ idf.py build flash monitor
 
 - Aucun secret dans Git (Gitleaks bloque la PR). Les clés de signature du firmware restent hors du dépôt.
 - Secure Boot v2 et chiffrement de la flash pour les boîtiers de série (définitif, pas sur le kit).
-- Contrôles automatiques à chaque PR et chaque jour : `.github/workflows/securite.yml`.
+- Contrôles automatiques à chaque PR et chaque jour : `.github/workflows/securite.yml` (Gitleaks, Semgrep C et TypeScript),
+  `.github/workflows/cloud.yml` (tests, `npm audit`), Dependabot pour les mises à jour de sécurité.
+- Cloud : voir le tableau des risques et parades dans `cloud/README.md`.

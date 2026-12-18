@@ -1,0 +1,48 @@
+// Worker teshome-smart-api : API, connexion des boîtiers et site web (app/out) sur un seul domaine.
+// Les identifiants des ressources (D1) se remplissent au premier déploiement, voir cloud/README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "teshome-smart-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Site Next.js exporté en fichiers statiques. Le Worker passe d'abord pour /api et /hub.
+  "assets": {
+    "directory": "../app/out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/hub/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "teshome-smart-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Un Durable Object par boîtier : il garde la liaison WebSocket ouverte par le boîtier.
+  "durable_objects": {
+    "bindings": [{ "name": "HUBS", "class_name": "HubConnection" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HubConnection"] }],
+
+  // E-mails (codes de connexion, alertes). Le domaine doit être activé dans Cloudflare Email Service.
+  "send_email": [{ "name": "EMAIL" }],
+
+  // Nettoyage quotidien : sessions et codes expirés, historique trop ancien.
+  "triggers": { "crons": ["17 3 * * *"] },
+
+  "vars": {
+    "APP_ORIGIN": "https://smart.tes-home.com",
+    "MAIL_FROM": "TES-HOME SMART <no-reply@tes-home.com>",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "TELEMETRY_RETENTION_DAYS": "90"
+  }
+  // Secrets (wrangler secret put) : OTP_PEPPER. Jamais dans ce fichier ni dans Git.
+}

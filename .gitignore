@@ -16,3 +16,14 @@ secure_boot_signing_key*
 *.kicad_prl
 hardware/kicad/*-backups/
 __pycache__/
+# Cloud et app web
+node_modules/
+cloud/dist/
+cloud/.wrangler/
+cloud/.dev.vars
+.dev.vars*
+app/.next/
+app/out/
+app/next-env.d.ts
+*.tsbuildinfo
+.simulateur/
