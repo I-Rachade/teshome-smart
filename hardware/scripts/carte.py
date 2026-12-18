@@ -91,7 +91,7 @@ ACTIVE = {
            {"1": "XTAL32_I", "2": "XTAL32_O", "3": "RTC_INT", "4": "GND", "5": "I2C_SDA", "6": "I2C_SCL",
             "8": "VRTC"}, "PCF85063AT", "PCF85063AT/1"),
     "Q1": ("Package_SO:PowerPAK_SO-8_Single", None, 0, {"1": "VIN", "2": "VIN", "3": "VIN", "4": "Q1_G",
-                                                       "5": "VIN_F"}, "SQJ401EP", "SQJ401EP-T1_GE3"),
+                                                       "5": "VIN_F"}, "Si7489DP", "SI7489DP-T1-E3"),
     "Q2": ("Package_TO_SOT_SMD:SOT-23", None, 0, {"1": "BUZZER", "2": "GND", "3": "BUZ_N"}, "2N7002", "2N7002"),
     "D5": ("Package_TO_SOT_SMD:SOT-23", None, 0, {"1": "COM_A", "2": "COM_B", "3": "GND_ISO"}, "SM712",
            "SM712-02HTG"),

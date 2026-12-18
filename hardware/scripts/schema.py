@@ -40,7 +40,7 @@ SHEETS = [
         "name": "Alimentation 12–60 V DC → 5 V → 3,3 V",
         "blocks": [
             B("J1", "Bornier 2 pts 5,08 mm|Entrée batterie 12–60 V", [], [("1 +", "VIN_RAW"), ("2 −", "GND")]),
-            B("Q1", "P-MOSFET 100 V (SQJ401EP)|Anti-inversion de polarité", [("D", "VIN_F")],
+            B("Q1", "P-MOSFET 100 V (Si7489DP)|Anti-inversion de polarité", [("D", "VIN_F")],
               [("S", "VIN"), ("G", "Q1_G")]),
             B("U1", "LM5164 (TI)|Abaisseur 6–100 V, 1 A → 5 V",
               [("VIN", "VIN"), ("EN/UVLO", "EN_5V"), ("RON", "RON_5V"), ("GND", "GND")],
@@ -57,7 +57,7 @@ SHEETS = [
             P("C1", "2× 2,2 µF 100 V X7R", "VIN", "GND", "au plus près de U1"),
             P("R2", "1 MΩ", "VIN", "EN_5V", "UVLO ≈ 9 V avec R3"),
             P("R3", "200 kΩ", "EN_5V", "GND"),
-            P("R4", "à calculer (fiche TI)", "VIN", "RON_5V", "fixe la fréquence"),
+            P("R4", "41,2 kΩ 1 %", "VIN", "RON_5V", "≈ 300 kHz : R = 5 V × 2500 / 300 kHz (fiche TI)"),
             P("C2", "2,2 nF", "BST_5V", "SW_5V"),
             P("L1", "47 µH, 1,5 A", "SW_5V", "+5V_BUCK"),
             P("R5", "100 kΩ 1 %", "+5V_BUCK", "FB_5V", "VFB 1,2 V → 5,0 V"),
@@ -75,7 +75,7 @@ SHEETS = [
         ],
         "notes": [
             "Le boîtier est alimenté par la batterie du convertisseur : il reste allumé pendant la coupure.",
-            "Valeurs de U1 (RON, inductance, condensateurs) à confirmer avec le calculateur TI WEBENCH.",
+            "R4 = 41,2 kΩ : 300 kHz, temps de conduction 137 ns à 60 V (minimum 50 ns, fiche TI éq. 11 et 12).",
             "VIN_SENSE donne la tension batterie au S3 même si la liaison Modbus tombe.",
         ],
     },

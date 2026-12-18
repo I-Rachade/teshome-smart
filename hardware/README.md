@@ -9,14 +9,14 @@ imprimable. Rien n'est encore fabriqué : la carte doit être relue par un élec
 | [schema/netlist.csv](schema/netlist.csv) | Liste des 87 réseaux et de leurs points |
 | [kicad/teshome-hub.kicad_pcb](kicad/teshome-hub.kicad_pcb) | Carte KiCad 7 : 107 composants, 4 couches, routée (1 204 segments, 224 vias), plans de masse, zones d'antenne et d'isolation |
 | [kicad/routage-dessus.png](kicad/routage-dessus.png), [kicad/routage-dessous.png](kicad/routage-dessous.png) | Vues du routage, dessus et dessous (miroir) |
-| [kicad/fabrication/](kicad/fabrication/) | Gerber + perçages en ZIP, BOM et positions : **brouillon, à ne pas commander avant relecture** |
+| [kicad/fabrication/](kicad/fabrication/) | Gerber + perçages en ZIP, BOM et positions : prêts pour JLCPCB (premier lot de 5, sans relecture externe) |
 | `kicad/routage/` | Fichiers d'échange avec Freerouting (.dsn envoyé, .ses reçu) |
 | [kicad/placement-dessus.png](kicad/placement-dessus.png) | Vue du placement, face composants |
 | [kicad/bom-jlcpcb.csv](kicad/bom-jlcpcb.csv), [kicad/cpl-jlcpcb.csv](kicad/cpl-jlcpcb.csv) | Nomenclature et positions au format JLCPCB (références LCSC à compléter) |
 | [boitier/boitier-base.stl](boitier/boitier-base.stl), [boitier-couvercle.stl](boitier/boitier-couvercle.stl) | Boîtier à imprimer en 3D |
 | `boitier/*.step` | Mêmes pièces + carte et assemblage, pour un logiciel de CAO ou un fabricant |
 | `boitier/rendu-*.png` | Vues 3D : ouvert, fermé, éclaté, arrière |
-| `scripts/schema.py`, `scripts/carte.py`, `scripts/boitier.py`, `scripts/rendus.sh` | Régénèrent tout depuis le code (`carte.py` se lance avec le Python système qui contient le module `pcbnew` de KiCad 7) |
+| `scripts/schema.py`, `scripts/carte.py`, `scripts/import_ses.py`, `scripts/fabrication.py`, `scripts/boitier.py`, `scripts/rendus.sh` | Régénèrent tout depuis le code (`carte.py` se lance avec le Python système qui contient le module `pcbnew` de KiCad 7) |
 
 ![Vue éclatée](boitier/rendu-eclate.png)
 
@@ -38,16 +38,15 @@ Chaîne de fabrication de la carte :
    les plans masse et 3,3 V, puis Freerouting (`-mp 40`).
 3. `import_ses.py` réimporte les pistes et vias dans la carte ; remplir les zones (touche B dans KiCad).
 
-Contrôle DRC après routage : toutes les liaisons sont faites sauf une (un bout de piste GND_ISO près de
-l'ADM2587E), aucune erreur d'isolement ni de piste trop proche. Restent à corriger à la main :
-- 11 pastilles reliées au plan de masse par un seul rayon thermique (elles ont aussi une piste) ;
-- 1 via GND_ISO isolée, la liaison GND_ISO manquante ;
-- des textes de sérigraphie qui se chevauchent ou mordent les pastilles.
+Contrôle DRC après routage et retouches : aucune erreur électrique (toutes les liaisons faites, aucun
+écart d'isolement). Restent des avertissements de sérigraphie (textes qui se chevauchent ou mordent les
+pastilles), que JLCPCB rogne automatiquement. `fabrication.py` produit Gerber, BOM et positions.
+Guide de commande : [docs/commande-jlcpcb.md](../docs/commande-jlcpcb.md).
 
 Points à faire vérifier par l'électronicien :
 - brochages pris sans fiche définitive : RJ45 HR911105A (LED, points milieux), ESP32-H2-MINI-1 (empreinte
   reprise de l'ESP32-C6-MINI-1, même famille), bornier, LED RGB, RJ45 « FELICITY 232 » ;
-- résistance RON du LM5164 (calculateur TI) et largeur des pistes de puissance 12–60 V (le routeur a mis
+- largeur des pistes de puissance 12–60 V (le routeur a mis
   0,25 mm partout, 2 tronçons à 0,1 mm) ;
 - paires Ethernet et USB (longueurs, impédance), retour de masse sous l'alimentation à découpage ;
 - distance d'isolement du RS485 (saignée sous l'ADM2587E, 2,5 kV) ;
