@@ -10,6 +10,13 @@ export class ApiError extends Error {
   }
 }
 
+/** Ce que l'API sait faire faire à chaque rôle (même liste que cloud/src/lib/access.ts). */
+export const can = {
+  editRules: (role?: string) => role === "owner" || role === "installer",
+  editDevices: (role?: string) => role === "owner" || role === "installer",
+  manageMembers: (role?: string) => role === "owner",
+};
+
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method: opts.method ?? (opts.body === undefined ? "GET" : "POST"),
@@ -20,7 +27,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   const data = res.headers.get("content-type")?.includes("json") ? await res.json() : null;
   if (!res.ok) {
     if (res.status === 401 && typeof window !== "undefined" && !location.pathname.startsWith("/connexion")) {
-      location.href = "/connexion/";
+      location.replace("/connexion/");
     }
     throw new ApiError(res.status, data?.error ?? "erreur", data?.detail);
   }
@@ -83,7 +90,3 @@ export interface Latest {
   battery_w: number | null;
 }
 
-export function useHomeId(): string {
-  if (typeof window === "undefined") return "";
-  return new URLSearchParams(location.search).get("id") ?? "";
-}

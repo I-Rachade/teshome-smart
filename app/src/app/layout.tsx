@@ -1,26 +1,36 @@
 import type { Metadata, Viewport } from "next";
+import { AppShell } from "@/components/AppShell";
+import { Runtime } from "@/components/Runtime";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "TES-HOME SMART",
-  description: "Gérez l'énergie de votre maison pendant les coupures de courant.",
+  description: "L'énergie de votre maison pendant les coupures de courant.",
+  applicationName: "TES-HOME SMART",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "TES-HOME", statusBarStyle: "default" },
+  other: { "apple-mobile-web-app-capable": "yes" },
+  formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f5132" };
+// viewport-fit=cover : l'app va jusque sous l'encoche et la barre du bas, les marges de sécurité sont gérées en CSS.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">
       <body>
-        <header className="top">
-          <a href="/" className="brand">
-            TES-HOME <span>SMART</span>
-          </a>
-          <a href="/compte/" className="muted">
-            Mon compte
-          </a>
-        </header>
-        <main>{children}</main>
+        <Runtime />
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );
