@@ -2,7 +2,7 @@
 TES-HOME Hub rév. 0.3 « rail DIN 3 modules » : toutes les fonctions dans un boîtier 53 × 90 × 58 mm.
 
 Deux cartes empilées :
-  - carte A « puissance et bus » (47 × 84 mm) contre le fond : alimentation 12-60 V, Ethernet W5500 + RJ45,
+  - carte A « puissance et bus » (47 × 84 mm) contre le fond : alimentation 10-60 V, Ethernet W5500 + RJ45,
     RS485 isolé, RS232, horloge + pile, buzzer, borniers débrochables au pas de 3,5 mm sur la face du bas ;
   - carte B « radio et façade » (47 × 40 mm) sous la face avant : ESP32-S3, ESP32-H2, voyant, boutons,
     USB-C vertical. Les antennes sont loin du rail métallique, ce qui aide la portée WiFi et Zigbee.
@@ -34,7 +34,7 @@ FRONT = {"w": 47.0, "h": 40.0, "z": 44.0}                          # carte B, ce
 
 MAIN_PARTS = [
     ("RJ45 LAN", "conn", 0.5, -4, 16, 21, 13.5),
-    ("Bornier alim 12-60 V (2 pts 3,5 mm)", "bornier", 18.5, 0, 7.0, 8, 9),
+    ("Bornier alim 10-60 V (2 pts 3,5 mm)", "bornier", 18.5, 0, 7.0, 8, 9),
     ("Bornier bus A/B/TX/RX/GND (5 pts 3,5 mm)", "bornier", 27.5, 0, 17.5, 8, 9),
     ("W5500", "ci", 4, 24, 7, 7, 1.4),
     ("ADM2587E", "ci", 31, 11, 12.8, 10.3, 2.65),

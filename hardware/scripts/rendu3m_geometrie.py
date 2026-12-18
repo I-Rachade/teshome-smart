@@ -174,7 +174,7 @@ def build_case():
         if name.startswith("RJ45"):
             mk.append(text("LAN", AX + x + w / 2, 5.2, zs, 2.2))
         elif name.startswith("Bornier alim"):
-            mk.append(text("12-60 V", AX + x + w / 2, 8.6, zs, 1.5, bold=False))
+            mk.append(text("10-60 V", AX + x + w / 2, 8.6, zs, 1.5, bold=False))
             for i, s in enumerate(("+", "−")):
                 mk.append(text(s, AX + x + 1.75 + 3.5 * i, 4.8, zs, 2.4))
         elif name.startswith("Bornier bus"):

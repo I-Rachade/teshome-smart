@@ -13,6 +13,7 @@
 
 #include "felicity.h"
 #include "rules.h"
+#include "vbat.h"
 #include "zigbee_gw.h"
 
 static const char *TAG = "hub";
@@ -57,6 +58,8 @@ void app_main(void)
     felicity_profile_t profile = profile_from_config();
     ESP_ERROR_CHECK(felicity_start(&port, &profile));
     ESP_ERROR_CHECK(zigbee_gw_start());
+    /* Tension de la batterie mesurée sur la borne d'alimentation. Sans ADC, vbat_latest_mv() reste à 0. */
+    ESP_ERROR_CHECK_WITHOUT_ABORT(vbat_start(NULL));
 
     rules_engine_t engine;
     rules_config_t cfg = rules_default_config();
@@ -66,6 +69,8 @@ void app_main(void)
     for (;;) {
         rules_energy_t e;
         felicity_latest(&e);
+        /* À ajouter quand rules_energy_t aura le champ battery_mv (moteur de règles, PR 1) :
+         *   e.battery_mv = vbat_latest_mv(); */
         rules_action_t actions[8];
         uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
         size_t n = rules_evaluate(&engine, &e, now_ms, s_devices, n_devices, actions, 8);

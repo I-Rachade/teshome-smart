@@ -1,5 +1,9 @@
 """
-Schéma électrique TES-HOME Hub, révision 0.1 (schéma de conception).
+Schéma électrique TES-HOME Hub, révision 0.3 (schéma de conception).
+
+La carte routée de la version de bureau (hardware/kicad) correspond à la révision 0.1 du schéma
+(commit f6e8584). La révision 0.3 ajoute la mesure précise de la tension batterie et sert de base à la
+version rail DIN.
 
 Style « étiquettes de réseau » : chaque broche porte le nom de son réseau (en bleu) ; deux broches qui
 portent le même nom sont reliées, y compris d'une feuille à l'autre. Les composants passifs sont
@@ -8,7 +12,7 @@ listés sous chaque feuille avec les deux réseaux qu'ils relient.
 Le script vérifie aussi que chaque réseau relie au moins deux points (contrôle simple, pas un ERC).
 
 Usage : python3 -I hardware/scripts/schema.py
-Sortie : hardware/schema/teshome-hub-rev0.1.pdf, une page SVG par feuille, et netlist.csv
+Sortie : hardware/schema/teshome-hub-rev0.3.pdf, une page SVG par feuille, et netlist.csv
 """
 import collections
 import csv
@@ -18,7 +22,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, "..", "schema"))
-REV = "0.1"
+REV = "0.3"
 
 # Réseaux qui peuvent n'avoir qu'un seul point (broches laissées libres volontairement).
 SINGLE_OK = {"SPARE_IO2", "PG_3V3"}
@@ -37,9 +41,9 @@ def P(ref, value, a, b, note=""):
 
 SHEETS = [
     {
-        "name": "Alimentation 12–60 V DC → 5 V → 3,3 V",
+        "name": "Alimentation 10–60 V DC → 5 V → 3,3 V, mesure de la tension batterie",
         "blocks": [
-            B("J1", "Bornier 2 pts 5,08 mm|Entrée batterie 12–60 V", [], [("1 +", "VIN_RAW"), ("2 −", "GND")]),
+            B("J1", "Bornier 2 pts 5,08 mm|Entrée batterie 10–60 V", [], [("1 +", "VIN_RAW"), ("2 −", "GND")]),
             B("Q1", "P-MOSFET 100 V (Si7489DP)|Anti-inversion de polarité", [("D", "VIN_F")],
               [("S", "VIN"), ("G", "Q1_G")]),
             B("U1", "LM5164 (TI)|Abaisseur 6–100 V, 1 A → 5 V",
@@ -48,10 +52,15 @@ SHEETS = [
             B("U2", "TPS62162 (TI)|Abaisseur 3–17 V, 1 A → 3,3 V",
               [("VIN", "+5V"), ("EN", "+5V"), ("GND", "GND")],
               [("SW", "SW_3V3"), ("VOS", "+3V3"), ("PG", "PG_3V3")]),
+            B("U10", "ADS1115 (TI)|ADC 16 bits I2C, adresse 0x48",
+              [("VDD", "+3V3"), ("GND", "GND"), ("ADDR", "GND"), ("SDA", "I2C_SDA"), ("SCL", "I2C_SCL")],
+              [("AIN0", "VIN_SENSE"), ("AIN1", "GND"), ("AIN2", "GND"), ("AIN3", "GND")]),
+            B("D9", "BAV199|Écrêtage à faible fuite de VIN_SENSE", [("A1", "GND"), ("K2", "+3V3")],
+              [("K1 + A2", "VIN_SENSE")]),
         ],
         "passives": [
             P("F1", "PTC 0,5 A 72 V", "VIN_RAW", "VIN_F"),
-            P("D1", "TVS SMBJ64A", "VIN_F", "GND", "cathode sur VIN_F"),
+            P("D1", "TVS bidirectionnelle SMBJ64CA", "VIN_F", "GND", "ne conduit pas si + et − sont inversés"),
             P("D2", "Zener 12 V BZT52C12", "VIN", "Q1_G", "cathode sur VIN : limite VGS"),
             P("R1", "100 kΩ", "Q1_G", "GND"),
             P("C1", "2× 2,2 µF 100 V X7R", "VIN", "GND", "au plus près de U1"),
@@ -69,14 +78,23 @@ SHEETS = [
             P("L2", "2,2 µH", "SW_3V3", "+3V3"),
             P("C5", "22 µF", "+3V3", "GND"),
             P("R7", "100 kΩ", "+3V3", "PG_3V3"),
-            P("R8", "100 kΩ 1 %", "VIN", "VIN_SENSE", "58 V → 2,6 V"),
-            P("R9", "4,7 kΩ 1 %", "VIN_SENSE", "GND"),
+            P("R8", "100 kΩ 0,1 % 25 ppm, 0805", "VIN_RAW", "VIN_SENSE", "prise sur la borne : 60 V → 2,69 V"),
+            P("R9", "4,7 kΩ 0,1 % 25 ppm", "VIN_SENSE", "GND", "pied relié à AIN1 de U10"),
             P("C6", "100 nF", "VIN_SENSE", "GND"),
+            P("C28", "100 nF", "+3V3", "GND", "découplage U10"),
         ],
         "notes": [
             "Le boîtier est alimenté par la batterie du convertisseur : il reste allumé pendant la coupure.",
             "R4 = 41,2 kΩ : 300 kHz, temps de conduction 137 ns à 60 V (minimum 50 ns, fiche TI éq. 11 et 12).",
-            "VIN_SENSE donne la tension batterie au S3 même si la liaison Modbus tombe.",
+            "Plage d'entrée : démarrage à 9 V (R2/R3), fonctionnement continu jusqu'à 64 V (tenue de D1) ; "
+            "U1, Q1 et C1 tiennent 100 V.",
+            "Inversion de + et − : Q1 reste bloqué et D1 (bidirectionnelle) ne conduit pas. Aucun courant ne "
+            "circule, le boîtier reste éteint sans dégât jusqu'à −64 V.",
+            "Mesure batterie : pont R8/R9 à 0,1 % pris directement sur la borne (avant F1 et Q1, donc sans leur "
+            "chute de tension), lu par U10 en différentiel AIN0 − AIN1. Précision visée ±0,3 %, soit ±0,15 V à 52 V, "
+            "avant l'étalonnage au multimètre. Rapport 22,277 ; 125 µV par pas, soit 2,8 mV de batterie.",
+            "VIN_SENSE va aussi à IO1 du S3 (ADC interne, ±3 %) : mesure de secours si U10 ne répond pas.",
+            "En inversion, R8 limite le courant dans D9 à 0,6 mA.",
         ],
     },
     {

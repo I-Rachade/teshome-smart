@@ -7,6 +7,7 @@ firmware/dependencies.lock
 # Tests sur ordinateur
 firmware/test/host/test_rules
 firmware/test/host/test_felicity
+firmware/test/host/test_vbat
 # Secrets et clés de signature : jamais dans Git
 *.pem
 *.key
