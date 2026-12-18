@@ -27,7 +27,8 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   const data = res.headers.get("content-type")?.includes("json") ? await res.json() : null;
   if (!res.ok) {
     if (res.status === 401 && typeof window !== "undefined" && !location.pathname.startsWith("/connexion")) {
-      location.replace("/connexion/");
+      // Après la connexion, on revient sur la page demandée (ex. QR code du boîtier scanné).
+      location.replace(`/connexion/?next=${encodeURIComponent(location.pathname + location.search)}`);
     }
     throw new ApiError(res.status, data?.error ?? "erreur", data?.detail);
   }

@@ -14,4 +14,6 @@ export interface Env {
   OTP_PEPPER: string;
   /** Développement local seulement : "1" écrit le code de connexion dans le journal au lieu de l'envoyer. */
   DEV_LOG_CODES?: string;
+  /** Secret : e-mails de l'équipe SMART autorisés dans le back-office, séparés par des virgules. */
+  ADMIN_EMAILS?: string;
 }

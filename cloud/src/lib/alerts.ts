@@ -24,14 +24,14 @@ async function emailMembers(env: Env, homeId: string, message: string): Promise<
   )
     .bind(homeId, Date.now())
     .all<{ email: string }>();
-  const subject = `TES-HOME SMART · ${home?.name ?? "Maison"} : ${message}`.slice(0, 150);
+  const subject = `Smart Energy · ${home?.name ?? "Maison"} : ${message}`.slice(0, 150);
   for (const r of results) {
     try {
       await env.EMAIL.send({
         from: env.MAIL_FROM,
         to: r.email,
         subject,
-        text: `${message}\n\nOuvrez l'application TES-HOME SMART pour voir l'état de la maison : ${env.APP_ORIGIN}`,
+        text: `${message}\n\nOuvrez l'application Smart Energy pour voir l'état de la maison : ${env.APP_ORIGIN}`,
       });
     } catch (e) {
       // Une adresse en échec ne doit pas empêcher les autres alertes.

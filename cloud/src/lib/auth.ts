@@ -54,8 +54,8 @@ async function sendLoginCode(env: Env, email: string, code: string): Promise<voi
   await env.EMAIL.send({
     from: env.MAIL_FROM,
     to: email,
-    subject: `Votre code TES-HOME SMART : ${code}`,
-    text: `Votre code de connexion TES-HOME SMART est ${code}.\nIl est valable 10 minutes.\n\nSi vous n'avez rien demandé, ignorez ce message.`,
+    subject: `Votre code Smart Energy : ${code}`,
+    text: `Votre code de connexion Smart Energy est ${code}.\nIl est valable 10 minutes.\n\nSi vous n'avez rien demandé, ignorez ce message.`,
   });
 }
 

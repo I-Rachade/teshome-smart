@@ -67,7 +67,7 @@ export default function Reglages() {
         />
         <Row icon="trash" tint="#e5372b" title="Supprimer mon compte" danger onClick={() => setSheet("delete")} />
       </Section>
-      <p className="note" style={{ textAlign: "center" }}>TES-HOME SMART</p>
+      <p className="note" style={{ textAlign: "center" }}>Smart Energy par TES-HOME</p>
 
       <Sheet open={sheet === "home"} onClose={() => setSheet(null)} title="Maison">
         {sheet === "home" && d && <HomeForm id={home.id} name={d.home.name} wh={d.home.battery_wh} onDone={() => setSheet(null)} />}

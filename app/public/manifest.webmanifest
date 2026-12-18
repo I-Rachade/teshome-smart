@@ -1,7 +1,7 @@
 {
-  "name": "TES-HOME SMART",
-  "short_name": "TES-HOME",
-  "description": "Pilotez votre maison et votre énergie solaire.",
+  "name": "Smart Energy",
+  "short_name": "Smart Energy",
+  "description": "Smart Energy par TES-HOME : pilotez votre maison et votre énergie solaire.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

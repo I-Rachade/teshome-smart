@@ -25,7 +25,9 @@ async function certs(team: string): Promise<Jwk[]> {
 const dec = new TextDecoder();
 
 export async function requireAdmin(req: Request, env: Env): Promise<string> {
-  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) throw new HttpError(403, "admin_disabled");
+  // Liste des e-mails de l'équipe SMART (secret ADMIN_EMAILS, séparés par des virgules). Vide : admin fermé.
+  const allowed = (env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD || allowed.length === 0) throw new HttpError(403, "admin_disabled");
   const jwt = req.headers.get("cf-access-jwt-assertion");
   if (!jwt) throw new HttpError(403, "forbidden");
   const [h, p, s] = jwt.split(".");
@@ -54,5 +56,8 @@ export async function requireAdmin(req: Request, env: Env): Promise<string> {
   ) {
     throw new HttpError(403, "forbidden");
   }
-  return `admin:${payload.email ?? payload.sub ?? "?"}`;
+  // Deuxième barrière : même si la règle Access était trop large, seule l'équipe SMART entre.
+  const email = (payload.email ?? "").toLowerCase();
+  if (!email || !allowed.includes(email)) throw new HttpError(403, "forbidden");
+  return `admin:${email}`;
 }

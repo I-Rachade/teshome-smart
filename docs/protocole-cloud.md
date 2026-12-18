@@ -1,6 +1,6 @@
 # Protocole boîtier ↔ cloud (version 1)
 
-Le boîtier ouvre lui-même une WebSocket TLS vers `wss://<domaine>/hub/connect?serial=<SERIE>`.
+Le boîtier ouvre lui-même une WebSocket TLS vers `wss://cloud.tes-home.com/hub/connect?serial=<SERIE>`.
 Aucun port n'est ouvert chez le client. Côté cloud, un Durable Object par boîtier (`HubConnection`)
 garde la liaison. Tous les messages sont du JSON texte, 16 Ko au plus, 60 messages par 10 s au plus.
 

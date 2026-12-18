@@ -4,12 +4,12 @@ import { Runtime } from "@/components/Runtime";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TES-HOME SMART",
+  title: "Smart Energy",
   description: "L'énergie de votre maison pendant les coupures de courant.",
-  applicationName: "TES-HOME SMART",
+  applicationName: "Smart Energy",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "TES-HOME", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Smart Energy", statusBarStyle: "default" },
   other: { "apple-mobile-web-app-capable": "yes" },
   formatDetection: { telephone: false },
 };

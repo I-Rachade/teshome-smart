@@ -6,6 +6,12 @@ import { Field } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { haptic } from "@/lib/store";
 
+/** Page où revenir après la connexion : seulement un chemin de ce site (jamais « //autre-site » ni une URL). */
+function safeNext(): string {
+  const n = new URLSearchParams(location.search).get("next") ?? "/";
+  return /^\/(?![/\\])[\w\-./?=&%]*$/.test(n) ? n : "/";
+}
+
 export default function Connexion() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -40,7 +46,7 @@ export default function Connexion() {
     try {
       await api("/auth/verify", { body: { email: email.trim(), code: value } });
       haptic();
-      location.replace("/");
+      location.replace(safeNext());
     } catch (x) {
       setErr(errorText(x));
       setShake(true);
@@ -63,7 +69,7 @@ export default function Connexion() {
       <Logo size={64} />
       {step === "email" ? (
         <form onSubmit={sendCode} style={{ display: "contents" }}>
-          <h1>Bienvenue</h1>
+          <h1>Smart Energy</h1>
           <p>Pilotez votre maison et votre énergie solaire, où que vous soyez. Pas de mot de passe : nous vous envoyons un code.</p>
           <Field label="Adresse e-mail">
             <input id="email" type="email" required autoComplete="email" inputMode="email" placeholder="vous@exemple.com" value={email} onChange={(e) => setEmail(e.target.value)} />

@@ -1,8 +1,8 @@
 /*
- * Service worker TES-HOME SMART.
+ * Service worker Smart Energy.
  * - Garde sur le téléphone les fichiers de l'app (pages, JS, CSS, icônes) pour qu'elle s'ouvre vite, comme une app.
  * - Sans réseau, montre /hors-ligne/.
- * - Ne met JAMAIS en cache /api/ ni /hub/ : les données personnelles restent sur le serveur.
+ * - Ne met JAMAIS en cache /api/, /hub/ ni le back-office /admin.
  */
 const VERSION = "v1";
 const SHELL = `teshome-shell-${VERSION}`;
@@ -27,7 +27,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/hub/")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/hub/") || url.pathname.startsWith("/admin")) return;
 
   // Fichiers de build (nom avec empreinte) : le cache d'abord.
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {

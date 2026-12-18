@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { useHome } from "@/components/AppShell";
+import { useEffect, useState } from "react";
+import { CLAIM_KEY, useHome } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
 import { Empty, Field, Page, Row, Section, Sheet, toast } from "@/components/ui";
 import { api, can, errorText } from "@/lib/api";
@@ -17,11 +17,23 @@ export default function Boitier() {
   const [release, setRelease] = useState(false);
   const manager = can.editDevices(home.role);
 
+  // QR code scanné : numéro et code déjà remplis.
+  useEffect(() => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(CLAIM_KEY) ?? "null") as { serial: string; code: string } | null;
+      if (v) {
+        setSerial(v.serial);
+        setCode(v.code);
+      }
+    } catch {}
+  }, []);
+
   async function claim(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
       await api(`${path}/hub`, { body: { serial: serial.trim().toUpperCase(), claim_code: code.trim().toUpperCase() } });
+      sessionStorage.removeItem(CLAIM_KEY);
       await Promise.all([refresh(path), refresh("/homes")]);
       toast("Boîtier relié.");
     } catch (x) {

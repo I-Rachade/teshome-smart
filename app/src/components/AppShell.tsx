@@ -19,7 +19,10 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/reglages/", label: "Réglages", icon: "settings" },
 ];
 
-const BARE = ["/connexion", "/hors-ligne"];
+const BARE = ["/connexion", "/hors-ligne", "/admin"];
+
+/** Numéro et code lus dans le QR code du boîtier (gardés le temps de l'onglet, pour la connexion). */
+export const CLAIM_KEY = "teshome.claim";
 
 /** Maison choisie (et le rôle du client dans cette maison). */
 export function useHome(): Home | null {
@@ -31,6 +34,12 @@ export function useHome(): Home | null {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() ?? "/";
   const bare = BARE.some((p) => path.startsWith(p));
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const serial = q.get("serial");
+    const code = q.get("code");
+    if (serial && code) sessionStorage.setItem(CLAIM_KEY, JSON.stringify({ serial: serial.slice(0, 40), code: code.slice(0, 64) }));
+  }, []);
   return (
     <>
       {bare ? children : <Shell path={path}>{children}</Shell>}
@@ -85,7 +94,7 @@ function Splash() {
 
 export function Logo({ size = 40 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-label="TES-HOME SMART" role="img">
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-label="Smart Energy" role="img">
       <rect width="64" height="64" rx="15" fill="#0f6b3f" />
       <path d="M14 31 32 16l18 15v17a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2z" fill="none" stroke="#fff" strokeWidth="4" strokeLinejoin="round" />
       <path d="M34 27l-7 11h6l-2 8 8-12h-6z" fill="#ffc531" />
@@ -104,7 +113,8 @@ function FirstHome() {
       const r = await api<{ id: string }>("/homes", { body: { name } });
       setHomeId(r.id);
       await refresh("/homes");
-      location.href = "/reglages/";
+      // QR code du boîtier scanné avant d'avoir une maison : on reprend directement sur la page du boîtier.
+      location.href = sessionStorage.getItem(CLAIM_KEY) ? "/reglages/boitier/" : "/reglages/";
     } catch (x) {
       toast(errorText(x), "err");
       setBusy(false);

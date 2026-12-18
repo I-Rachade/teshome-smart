@@ -2,6 +2,7 @@
 /* Briques d'interface façon app native : grand titre, listes groupées, feuilles, interrupteurs, toasts. */
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./Icon";
 
 // --- En-tête : grand titre qui laisse place à une barre compacte et floue quand on fait défiler ---
@@ -155,7 +156,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     };
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Rendue dans <body> : un parent animé (transform) ne doit pas changer sa position fixe.
+  return createPortal(
     <div className="sheet-wrap">
       <button type="button" className="sheet-backdrop" aria-label="Fermer" onClick={onClose} />
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
@@ -170,7 +172,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         )}
         <div className="sheet-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

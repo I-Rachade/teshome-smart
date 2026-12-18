@@ -3,6 +3,7 @@
  */
 import type { Env } from "./env";
 import { HttpError, json, Router, withSecurityHeaders, type Ctx } from "./lib/http";
+import { requireAdmin } from "./lib/cfaccess";
 import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
 import { deviceRoutes } from "./routes/devices";
@@ -32,13 +33,24 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 function checkOrigin(req: Request, env: Env, url: URL): void {
   if (SAFE_METHODS.has(req.method)) return;
   if (req.headers.get("authorization")?.startsWith("Bearer ")) return;
-  if (url.pathname.startsWith("/api/admin/")) return; // protégé par Cloudflare Access
   const origin = req.headers.get("origin");
+  // Admin : protégé par Cloudflare Access. Les scripts (jeton de service Access) n'envoient pas d'Origin ;
+  // un navigateur en envoie toujours un, qui doit alors être celui du site.
+  if (url.pathname.startsWith("/api/admin/") && origin === null) return;
   if (origin !== env.APP_ORIGIN && origin !== url.origin) throw new HttpError(403, "bad_origin");
 }
 
 async function handle(req: Request, env: Env, exec: ExecutionContext): Promise<Response> {
   const url = new URL(req.url);
+  if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) {
+    // Pages du back-office : Cloudflare Access les protège déjà ; on revérifie le jeton ici.
+    try {
+      await requireAdmin(req, env);
+    } catch {
+      return withSecurityHeaders(new Response("Accès réservé à l'équipe TES-HOME.", { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } }));
+    }
+    return env.ASSETS.fetch(req);
+  }
   if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/hub/")) return env.ASSETS.fetch(req);
   try {
     checkOrigin(req, env, url);
