@@ -1,0 +1,3 @@
+# Réglages de Gitleaks (.github/workflows/securite.yml).
+[extend]
+useDefault = true

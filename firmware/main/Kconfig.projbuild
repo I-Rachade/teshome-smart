@@ -1,0 +1,32 @@
+menu "TES-HOME Hub"
+
+    config TESHOME_FEL_UART
+        int "UART utilisé pour le convertisseur"
+        default 1
+
+    config TESHOME_FEL_TX
+        int "Broche TX vers le transceiver RS485/RS232"
+        default 17
+        help
+            À ajuster selon le câblage du module RS485 sur le kit (voir docs/materiel-prototype.md).
+
+    config TESHOME_FEL_RX
+        int "Broche RX"
+        default 18
+
+    config TESHOME_FEL_DE
+        int "Broche DE/RE du RS485 (-1 pour RS232)"
+        default 8
+
+    config TESHOME_FEL_BAUD
+        int "Vitesse Modbus (bauds)"
+        default 2400
+        help
+            2400 pour les Felicity T-REX 5K/10K et 9600 pour les 25K/50K d'après les sources publiques,
+            à confirmer avec la documentation Felicity.
+
+    config TESHOME_FEL_SLAVE
+        int "Adresse Modbus du convertisseur"
+        default 1
+
+endmenu

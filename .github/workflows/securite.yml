@@ -1,0 +1,38 @@
+# Contrôles de sécurité automatiques, à chaque PR, à chaque changement et chaque jour :
+#  - Gitleaks : cherche des clés, mots de passe et jetons dans tout l'historique Git. Bloque la PR s'il en trouve.
+#  - Semgrep  : cherche des failles connues dans le code C (débordements, fonctions dangereuses...).
+# Le dépôt est privé : l'onglet Code scanning de GitHub demande un abonnement payant, donc Semgrep
+# fait échouer le contrôle lui-même et les résultats s'affichent dans le journal du workflow.
+name: Sécurité
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: Secrets (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  semgrep:
+    name: Code (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Analyse
+        run: semgrep scan --config p/default --config p/c --error --exclude firmware/test

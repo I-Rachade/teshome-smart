@@ -1,0 +1,14 @@
+# ESP-IDF
+firmware/build/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/dependencies.lock
+# Tests sur ordinateur
+firmware/test/host/test_rules
+firmware/test/host/test_felicity
+# Secrets et clés de signature : jamais dans Git
+*.pem
+*.key
+secure_boot_signing_key*
+.env
