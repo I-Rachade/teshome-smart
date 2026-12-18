@@ -98,17 +98,18 @@ def make_case():
     # joint entre le socle et le capot
     case -= (bx(-1, -1, SEAM - 0.2, W + 2, HH + 2, 0.4) - bx(0.35, 0.35, SEAM - 1, W - 0.7, HH - 0.7, 3))
     # ouïes d'aération sur la face du haut
-    for i in range(7):
+    for i in (0, 1, 6):                                  # les autres places sont prises par les borniers du haut
         x = 9.2 + i * 5.5
-        case -= rr(x + 0.8, HH - T / 2, 7.5, 1.6, T + 2, 0.5, 9).rotate(Axis.X, 0)
         case -= bx(x, HH - T - 1, 23.5, 1.6, T + 2, 8.5)
         case -= bx(x, HH - T - 1, 7.5, 1.6, T + 2, 9)
     # ouvertures de la face du bas : RJ45 et borniers
     for name, _g, x, y, w, d, h in H.MAIN_PARTS:
         if name.startswith("RJ45"):
             case -= bx(AX + x - 0.3, -1, AZ - 0.3, w + 0.6, T + 2, h + 0.6)
-        elif name.startswith("Bornier"):
+        elif name.startswith("Bornier") and y < 0.5:
             case -= bx(AX + x - 0.3, -1, AZ - 0.2, w + 0.6, T + 2, 9.0)
+        elif name.startswith("Bornier"):                  # face du haut
+            case -= bx(AX + x - 0.3, HH - T - 1, AZ - 0.2, w + 0.6, T + 2, 9.0)
     # façade : logement de l'étiquette et perçages
     case -= rr(W / 2, HH / 2, D - 0.3, 47, 40, 2.0, 1)
     for c in front_holes(1.0, D - T - 1, T + 2):
@@ -182,6 +183,14 @@ def build_case():
             mk.append(text("RS232", AX + x + 10.5, 8.6, zs, 1.5, bold=False))
             for i, s in enumerate(("A", "B", "TX", "RX", "G")):
                 mk.append(text(s, AX + x + 1.75 + 3.5 * i, 4.8, zs, 1.7))
+        elif name.startswith("Bornier CAN"):
+            mk.append(text("CAN", AX + x + w / 2, HH - 8.6, zs, 1.5, bold=False))
+            for i, s in enumerate(("H", "L", "G")):
+                mk.append(text(s, AX + x + 1.75 + 3.5 * i, HH - 4.8, zs, 1.7))
+        elif name.startswith("Bornier shunt"):
+            mk.append(text("SHUNT", AX + x + w / 2, HH - 8.6, zs, 1.5, bold=False))
+            for i, s in enumerate(("+", "−")):
+                mk.append(text(s, AX + x + 1.75 + 3.5 * i, HH - 4.8, zs, 2.2))
     add("cover", "impression_noire", *mk)
     # capuchon du bouton et conduit de lumière
     for name, _g, x, y, w, d, h in H.FRONT_PARTS:
@@ -262,11 +271,17 @@ def scatter(g, ox, oy, z0, bw, bh, occupied, n, seed, ymax=None):
         placed += 1
 
 
-def terminal(g, x, y, n, z0):
-    """Embase coudée + fiche débrochable au pas de 3,5 mm, fils par le bas (−Y), vis vers l'avant (+Z)."""
+def terminal(g, x, y, n, z0, flip=False):
+    """Embase coudée + fiche débrochable au pas de 3,5 mm, fils par le bas (−Y), vis vers l'avant (+Z).
+    flip = True : bornier du bord haut de la carte, fils par le haut (+Y)."""
     w = n * 3.5
+    pivot = Axis((x + w / 2, y + 4.0, 0), (0, 0, 1))
+
+    def put(mat, *solids):
+        add(g, mat, *[s.rotate(pivot, 180) for s in solids] if flip else solids)
+
     head = bx(x, y, z0, w, 8.0, 8.4) - bx(x + 0.7, y - 0.1, z0 + 0.9, w - 1.4, 6.5, 6.6)
-    add(g, "bornier_vert", head)
+    put("bornier_vert", head)
     plug = bx(x + 0.9, y - 10.0, z0 + 1.1, w - 1.8, 15.5, 6.2) + bx(x + 0.15, y - 10.0, z0 + 0.4, w - 0.3, 9.6, 7.6)
     screws, cages = [], []
     for i in range(n):
@@ -278,9 +293,9 @@ def terminal(g, x, y, n, z0):
         s = cz(cx, y - 5.6, z0 + 5.2, 1.32, 1.6) - bx(cx - 1.5, y - 5.6 - 0.22, z0 + 6.35, 3.0, 0.44, 0.6)
         screws.append(s)
         cages.append(bx(cx - 1.05, y - 9.3, z0 + 1.6, 2.1, 2.5, 2.5) - bx(cx - 0.8, y - 9.4, z0 + 1.85, 1.6, 2.2, 2.0))
-    add(g, "bornier_vert", plug)
-    add(g, "acier", *screws)
-    add(g, "etain", *cages)
+    put("bornier_vert", plug)
+    put("acier", *screws)
+    put("etain", *cages)
     return (x, y, w, 8.0)
 
 
@@ -337,7 +352,11 @@ def build_board_a():
         if n.startswith("RJ45"):
             rj45(g, gx, gy, AZ)
         elif n.startswith("Bornier"):
-            terminal(g, gx, gy, round(w / 3.5), AZ)
+            terminal(g, gx, gy, round(w / 3.5), AZ, flip=y > 1)
+        elif n.startswith("ISOW1044"):
+            ic(g, gx, gy + 1.4, w, 7.5, h, 10, 1.27, 1.4, AZ, "ISOW1044", msize=1.5)
+        elif n.startswith("INA228"):
+            ic(g, gx, gy, w, d, h, 5, 0.5, 0.95, AZ, None, sides="x")
         elif n == "W5500":
             ic(g, gx, gy, w, d, h, 12, 0.5, 1.0, AZ, "W5500", sides="xy", msize=1.2)
         elif n == "ADM2587E":
@@ -376,9 +395,9 @@ def build_board_a():
     ic(g, AX + 20, AY + 29, 4.9, 3.9, 1.6, 4, 1.27, 1.05, AZ, "LM5164", msize=0.85)
     occ.append((18.5, 26.5, 8, 9))
     # sérigraphie
-    add(g, "serigraphie", text("TES-HOME HUB", AX + 23, AY + 72.5, AZ, 1.7, th=0.02),
-        text("DIN 3M  rev 0.3  carte A", AX + 23, AY + 69.8, AZ, 1.15, bold=False, th=0.02))
-    occ.append((12.5, 68, 21, 6.5))
+    add(g, "serigraphie", text("TES-HOME HUB", AX + 38.5, AY + 54.5, AZ, 1.6, th=0.02),
+        text("DIN 3M rev 0.3 carte A", AX + 38.5, AY + 51.8, AZ, 1.05, bold=False, th=0.02))
+    occ.append((30.5, 49.5, 16.5, 7))
     scatter(g, AX, AY, AZ, 47, 84, occ, 34, seed=7)
 
 

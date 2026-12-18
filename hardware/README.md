@@ -5,9 +5,9 @@ imprimable. Rien n'est encore fabriqué : la carte doit être relue par un élec
 
 | Fichier | Contenu |
 | --- | --- |
-| [schema/teshome-hub-rev0.3.pdf](schema/teshome-hub-rev0.3.pdf) | Schéma électrique rév. 0.3, 5 feuilles (alimentation et mesure batterie, ESP32-S3 + H2, Ethernet, liaisons Felicity, interface). Base de la version rail DIN |
+| [schema/teshome-hub-rev0.3.pdf](schema/teshome-hub-rev0.3.pdf) | Schéma électrique rév. 0.3, 6 feuilles (alimentation et mesure batterie, ESP32-S3 + H2, Ethernet, liaisons Felicity, interface, shunt et CAN). Base de la version rail DIN |
 | [schema/teshome-hub-rev0.1.pdf](schema/teshome-hub-rev0.1.pdf) | Schéma rév. 0.1, celui de la carte de bureau routée ci-dessous |
-| [schema/netlist.csv](schema/netlist.csv) | Liste des 87 réseaux et de leurs points |
+| [schema/netlist.csv](schema/netlist.csv) | Liste des 99 réseaux et de leurs points (rév. 0.3) |
 | [kicad/teshome-hub.kicad_pcb](kicad/teshome-hub.kicad_pcb) | Carte KiCad 7 : 107 composants, 4 couches, routée (1 204 segments, 224 vias), plans de masse, zones d'antenne et d'isolation |
 | [kicad/routage-dessus.png](kicad/routage-dessus.png), [kicad/routage-dessous.png](kicad/routage-dessous.png) | Vues du routage, dessus et dessous (miroir) |
 | [kicad/fabrication/](kicad/fabrication/) | Gerber + perçages en ZIP, BOM et positions : prêts pour JLCPCB (premier lot de 5, sans relecture externe) |
@@ -57,6 +57,22 @@ reste prioritaire quand il est disponible.
 Programme : `firmware/components/vbat` (lecture, lissage, étalonnage), testé par
 `firmware/test/host/test_vbat.c`. Les pièces nouvelles (U10, D9, C28) seront placées sur les cartes de la
 version rail DIN ; la carte de bureau routée reste en rév. 0.1.
+
+## Pourcentage de la batterie : trois sources (rév. 0.3)
+
+| Source | Quand | Précision | Matériel |
+| --- | --- | --- | --- |
+| Convertisseur Felicity (RS485, RS232) | Dès qu'il communique | Celle du convertisseur | Déjà là |
+| BMS de la batterie lithium, par le bus CAN | Batterie lithium avec prise CAN | Celle du BMS, la meilleure | U12 ISOW1044 (CAN isolé), bornier 3 points H / L / G |
+| Compteur de courant sur shunt | Toute batterie, y compris au plomb, sans aucune communication | 1 à 2 %, recalé à chaque charge complète | U11 INA228, bornier 2 points S+ / S−, shunt 50 ou 75 mV sur le câble négatif |
+| Tension de la batterie | Toujours disponible, dernier secours et recalage | Estimation | U10 ADS1115 |
+
+Le port CAN écoute le câble qui relie la batterie au convertisseur, sans y parler par défaut. Le shunt se
+pose sur le câble négatif de la batterie ; l'INA228 additionne le courant en continu. Les deux borniers
+sont sur la face du haut du boîtier rail DIN, les autres restent en bas.
+
+Reste à faire : le programme (lecture INA228 et compteur d'ampères-heures, écoute CAN), et le choix
+définitif de la puce CAN selon le stock du fabricant.
 
 ## La carte KiCad (état au 18/12/2026)
 

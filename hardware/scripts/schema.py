@@ -109,7 +109,7 @@ SHEETS = [
                ("IO13", "ETH_MISO"), ("IO14", "ETH_RST"), ("IO21", "RTC_INT"), ("IO38", "LED_R"),
                ("IO47", "LED_G"), ("IO48", "LED_B"), ("IO39", "BUZZER"), ("IO40", "I2C_SDA"),
                ("IO41", "I2C_SCL"), ("IO43 (U0TXD)", "RS232_TX"), ("IO44 (U0RXD)", "RS232_RX"),
-               ("IO2", "SPARE_IO2")], w=230),
+               ("IO8", "CAN_TX"), ("IO16", "CAN_RX"), ("IO2", "SPARE_IO2")], w=230),
             B("U4", "ESP32-H2-MINI-1|Coprocesseur Zigbee (RCP)",
               [("3V3", "+3V3"), ("EN", "H2_EN"), ("IO9 (BOOT)", "H2_BOOT"), ("GND", "GND")],
               [("TXD0", "H2_TX"), ("RXD0", "H2_RX")]),
@@ -254,6 +254,55 @@ SHEETS = [
             "Bouton : appui court = appairage Zigbee ; 10 s au démarrage = retour usine.",
             "Voyant : vert = tout va bien, orange = coupure réseau, rouge = convertisseur non lu, bleu = appairage.",
             "L'horloge garde l'heure sans internet ni courant : les règles horaires restent justes.",
+        ],
+    },
+    {
+        "name": "Batterie : courant par shunt et port CAN isolé",
+        "blocks": [
+            B("J6", "Bornier 2 pts 3,5 mm|Shunt de batterie, 50 à 75 mV", [],
+              [("1 S+", "SHUNT_P_IN"), ("2 S−", "SHUNT_N_IN")]),
+            B("U11", "INA228 (TI)|Courant et charge (Ah), I2C 0x40",
+              [("IN+", "SHUNT_P"), ("IN−", "SHUNT_N"), ("VBUS", "VBUS_SENSE"), ("A0", "GND"), ("A1", "GND")],
+              [("VS", "+3V3"), ("GND", "GND"), ("SDA", "I2C_SDA"), ("SCL", "I2C_SCL")]),
+            B("J7", "Bornier 3 pts 3,5 mm|Bus CAN de la batterie (BMS)", [],
+              [("1 H", "CAN_H"), ("2 L", "CAN_L"), ("3 G", "GND_CAN")]),
+            B("U12", "ISOW1044 (TI)|CAN isolé, alimentation intégrée",
+              [("VDD", "+5V"), ("VIO", "+3V3"), ("TXD", "CAN_TX"), ("RXD", "CAN_RX"), ("STB", "GND"),
+               ("GND1", "GND")],
+              [("CANH", "CAN_H"), ("CANL", "CAN_L"), ("VISOOUT", "CAN_VISO"), ("VISOIN", "CAN_VISO"),
+               ("GND2", "GND_CAN")]),
+            B("D12", "NUP2105L|Protection du bus CAN", [("1", "CAN_H"), ("2", "CAN_L")], [("3", "GND_CAN")]),
+            B("JP3", "Cavalier à souder|Terminaison 120 Ω, ouvert par défaut", [("1", "CAN_H")],
+              [("2", "CAN_TERM")]),
+        ],
+        "passives": [
+            P("F2", "PTC 60 V 0,1 A", "SHUNT_P_IN", "SHUNT_P", "protège d'une erreur de câblage"),
+            P("F3", "PTC 60 V 0,1 A", "SHUNT_N_IN", "SHUNT_N"),
+            P("D10", "Diode M7", "SHUNT_P", "SHUNT_N", "tête-bêche avec D11 : limite à ±1 V"),
+            P("D11", "Diode M7", "SHUNT_N", "SHUNT_P"),
+            P("C29", "100 nF", "SHUNT_P", "SHUNT_N", "filtre, au plus près de U11"),
+            P("R35", "1 kΩ", "VIN", "VBUS_SENSE", "mesure de contrôle, calcul de l'énergie"),
+            P("C30", "100 nF", "+3V3", "GND", "découplage U11"),
+            P("C31", "10 µF + 100 nF", "+5V", "GND", "découplage U12, côté logique"),
+            P("C32", "100 nF", "+3V3", "GND", "VIO de U12"),
+            P("C33", "10 µF + 100 nF", "CAN_VISO", "GND_CAN", "découplage U12, côté bus"),
+            P("R36", "120 Ω 0,25 W", "CAN_TERM", "CAN_L", "en service si JP3 est soudé"),
+        ],
+        "notes": [
+            "Shunt : posé sur le câble négatif de la batterie, relié à J6 par deux fils fins torsadés. Calibre "
+            "±163,84 mV, 312,5 nV par pas : un shunt 75 mV garde de la marge pour les pointes de courant.",
+            "U11 additionne le courant en continu dans son registre CHARGE : rien n'est perdu entre deux lectures. "
+            "Décalage maximal 1 µV, soit 1,3 mA avec un shunt 100 A / 75 mV (fiche TI).",
+            "Le − d'alimentation du boîtier se prend du côté installation du shunt : sa consommation est comptée "
+            "et les entrées restent entre −0,3 V et +85 V de mode commun.",
+            "Erreur de câblage : si une borne de J6 touche le + de la batterie, D10/D11 limitent la tension entre "
+            "IN+ et IN− (maximum ±40 V pour U11) et F2/F3 coupent le courant. À valider au banc, avec l'erreur "
+            "ajoutée par les diodes (visée : moins de 2 µV).",
+            "CAN : contrôleur TWAI intégré au S3 sur IO8 et IO16. Écoute seule par défaut, pour ne pas perturber "
+            "le dialogue entre la batterie et le convertisseur. JP3 reste ouvert quand le boîtier est branché en "
+            "dérivation sur un bus déjà terminé à ses deux bouts.",
+            "U12 : bus protégé jusqu'à ±58 V, mode commun ±12 V (fiche TI). Référence à confirmer à la "
+            "nomenclature selon le stock ; toute puce CAN isolée à alimentation intégrée convient.",
         ],
     },
 ]
