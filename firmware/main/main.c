@@ -69,8 +69,9 @@ void app_main(void)
     for (;;) {
         rules_energy_t e;
         felicity_latest(&e);
-        /* À ajouter quand rules_energy_t aura le champ battery_mv (moteur de règles, PR 1) :
-         *   e.battery_mv = vbat_latest_mv(); */
+        /* Tension de la batterie : sert au pourcentage quand le convertisseur ne le donne pas
+         * (ou si la maison a choisi « tension »). 0 = pas de mesure. */
+        e.battery_mv = vbat_latest_mv();
         rules_action_t actions[8];
         uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
         size_t n = rules_evaluate(&engine, &e, now_ms, s_devices, n_devices, actions, 8);

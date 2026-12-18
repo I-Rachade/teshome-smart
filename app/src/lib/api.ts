@@ -50,6 +50,9 @@ export function errorText(e: unknown): string {
     last_owner: "Il faut au moins un propriétaire.",
     unknown_devices: "Une règle vise un appareil qui n'existe plus.",
     invalid_body: "Valeurs incorrectes.",
+    vbat_no_measure: "Le boîtier ne mesure pas encore la tension de la batterie.",
+    vbat_out_of_range: "Valeur refusée : elle s'écarte de plus de 5 % de la mesure du boîtier. Vérifiez la lecture du multimètre.",
+    no_hub: "Aucun boîtier relié à cette maison.",
   };
   return m[e.code] ?? `Erreur (${e.code}).`;
 }

@@ -51,7 +51,7 @@ Le cloud détecte lui-même la coupure et le retour du réseau (changement de `g
 | `cmd` | `id`, `device`, `on`, `hold_s` : commande manuelle, respectée par les règles pendant `hold_s` secondes | `ack` |
 | `rules` | `version`, `body` (règle standard + règles du client, voir `cloud/src/lib/rules.ts`), `devices` : `[{id, priority, surplus}]` | `rules_applied` |
 | `permit_join` | `id`, `seconds` : ouvre l'appairage Zigbee | `ack` |
-| `vbat_cal` | `id`, `mv` : tension de la batterie lue au multimètre ; le boîtier appelle `vbat_calibrate(mv)` | `ack` |
+| `vbat_cal` | `id`, `mv` : tension de la batterie lue au multimètre ; le boîtier appelle `vbat_calibrate(mv)` | `ack` ; en cas de refus `err` = `vbat_no_measure` (`ESP_ERR_INVALID_STATE`) ou `vbat_out_of_range` (`ESP_ERR_INVALID_ARG` : plus de 5 % d'écart, ou hors 5 à 70 V) |
 | `pong` | | |
 | `error` | `code` : message refusé | |
 
