@@ -1,13 +1,14 @@
 """
-Géométrie détaillée du TES-HOME Hub rail DIN 3 modules pour le rendu réaliste (Blender).
+Géométrie détaillée du TES-HOME Hub rail DIN 4 modules pour le rendu réaliste (Blender).
 
-Reprend les positions de hutschiene3m.py et ajoute le détail visuel : profil arrondi, clip et rail DIN,
+Reprend les positions de hutschiene4m.py et ajoute le détail visuel : profil arrondi, clip et rail DIN,
 ouïes, étiquette de façade, borniers débrochables avec vis, RJ45, modules radio avec blindage, pattes des
 circuits, petits composants passifs. Les petits passifs sont placés au hasard : ils illustrent la densité
 de la carte, ce ne sont pas les positions du routage.
 
 Sortie : un STL par (groupe, matière) dans le dossier donné, nommé  groupe__matiere.stl
-Usage : python3 -I hardware/scripts/rendu3m_geometrie.py /tmp/rendu3m
+Usage : python3 -I hardware/scripts/rendu_din_geometrie.py /tmp/rendu_din [--sans-passifs]
+        --sans-passifs : sans les petits composants placés au hasard (pour l'aperçu précis des cartes)
 """
 import os
 import random
@@ -19,7 +20,7 @@ from build123d import (Align, Axis, Box, Circle, Compound, Cylinder, FontStyle, 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import hutschiene3m as H  # noqa: E402
+import hutschiene4m as H  # noqa: E402
 
 W, HH, D, T = H.BOX["W"], H.BOX["H"], H.BOX["D"], H.BOX["wall"]
 BD, FH, REC = H.BOX["base_d"], H.BOX["front_h"], H.BOX["rail_d"]
@@ -28,6 +29,10 @@ SEAM = 20.0
 AX, AY, AZ = H.MAIN["x"], H.MAIN["y"], H.MAIN["z"] + H.PCB_T          # origine carte A, dessus du circuit
 BX, BY = H.front_origin()
 BZ = H.FRONT["z"] + H.PCB_T                                             # dessus de la carte B
+PW, PH = H.MAIN["w"], H.MAIN["h"]                                       # carte A
+QW, QH = H.FRONT["w"], H.FRONT["h"]                                     # carte B
+SCREWS_A, STANDOFFS = H.SCREWS_A, H.STANDOFFS
+PASSIFS = True
 ECLATE_B = 30.0                                                         # décalage de la carte B en vue éclatée
 FONT_B = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 FONT_R = "/usr/share/fonts/opentype/inter/Inter-Medium.otf"
@@ -97,9 +102,9 @@ def make_case():
         case += bx(W - T - 1.5, yy, H.FRONT["z"] - 1.6, 1.6, 5, 1.6)
     # joint entre le socle et le capot
     case -= (bx(-1, -1, SEAM - 0.2, W + 2, HH + 2, 0.4) - bx(0.35, 0.35, SEAM - 1, W - 0.7, HH - 0.7, 3))
-    # ouïes d'aération sur la face du haut
-    for i in (0, 1, 6):                                  # les autres places sont prises par les borniers du haut
-        x = 9.2 + i * 5.5
+    # ouïes d'aération sur la face du haut, côté basse tension seulement
+    for i in range(6):
+        x = 8.0 + i * 5.5
         case -= bx(x, HH - T - 1, 23.5, 1.6, T + 2, 8.5)
         case -= bx(x, HH - T - 1, 7.5, 1.6, T + 2, 9)
     # ouvertures de la face du bas : RJ45 et borniers
@@ -111,7 +116,7 @@ def make_case():
         elif name.startswith("Bornier"):                  # face du haut
             case -= bx(AX + x - 0.3, HH - T - 1, AZ - 0.2, w + 0.6, T + 2, 9.0)
     # façade : logement de l'étiquette et perçages
-    case -= rr(W / 2, HH / 2, D - 0.3, 47, 40, 2.0, 1)
+    case -= rr(W / 2, HH / 2, D - 0.3, W - 6, 40, 2.0, 1)
     for c in front_holes(1.0, D - T - 1, T + 2):
         case -= c
     return case
@@ -122,7 +127,7 @@ def front_holes(grow, z, h):
     out = []
     for name, _g, x, y, w, d, _h in H.FRONT_PARTS:
         cx, cy = BX + x + w / 2, BY + y + d / 2
-        if name == "Voyant RGB":
+        if name.startswith("Voyant"):
             out.append(cz(cx, cy, z, 1.5 + grow * 0.1, h))
         elif name == "Bouton appairage":
             out.append(cz(cx, cy, z, 2.5 + grow * 0.2, h))
@@ -133,8 +138,16 @@ def front_holes(grow, z, h):
     return out
 
 
-SCREWS_A = [(5.5, 23.5), (47.5, 26.5), (5.5, 84.0), (47.5, 84.0)]
-STANDOFFS = [(5.0, 37.3), (47.5, 31.0), (29.0, 62.0)]     # entretoises nylon M2 entre les deux cartes
+
+
+# Marquage des bornes : (début du nom, titres [(décalage x, texte)], repères de bornes, taille des repères)
+MARKS = [
+    ("Bornier alim", [(None, "10-60 V")], ("+", "−"), 2.4),
+    ("Bornier bus", [(3.5, "RS485"), (10.5, "RS232")], ("A", "B", "TX", "RX", "G"), 1.7),
+    ("Bornier CAN", [(None, "CAN")], ("H", "L", "G"), 1.7),
+    ("Bornier shunt", [(None, "SHUNT")], ("+", "−"), 2.2),
+    ("Bornier secteur", [(None, "SECTEUR 230 V~")], ("L", "N"), 2.0),
+]
 
 
 def build_case():
@@ -149,55 +162,52 @@ def build_case():
     clip -= rr(W / 2, -3.6, -1, 6.5, 2.2, 1.0, 6)
     add("base", "abs_noir", clip)
     # étiquette
-    label = rr(W / 2, HH / 2, D - 0.3, 46.8, 39.8, 1.9, 0.25)
+    label = rr(W / 2, HH / 2, D - 0.3, W - 6.2, 39.8, 1.9, 0.25)
     for c in front_holes(1.0, D - 1, 2):
         label -= c
     add("cover", "etiquette", label)
     zt = D - 0.05
     cxl = W / 2
-    pr = [text("TES-HOME", cxl, 59.5, zt, 5.0), text("SMART HUB", cxl, 54.3, zt, 2.3, bold=False),
-          bx(cxl - 9, 51.6, zt, 18, 0.25, 0.04)]
+    pr = [text("TES-HOME", cxl, 59.5, zt, 5.4), text("SMART HUB", cxl, 54.0, zt, 2.4, bold=False),
+          bx(cxl - 11, 51.2, zt, 22, 0.25, 0.04)]
     for name, _g, x, y, w, d, _h in H.FRONT_PARTS:
         cx, cy = BX + x + w / 2, BY + y + d / 2
         if name == "Voyant RGB":
-            pr.append(text("STATUS", cx, cy - 3.6, zt, 1.7, bold=False))
+            pr.append(text("ÉTAT", cx, cy + 3.6, zt, 1.7, bold=False))
+        elif name == "Voyant secteur":
+            pr.append(text("SECTEUR", cx, cy + 3.6, zt, 1.7, bold=False))
         elif name == "Bouton appairage":
-            pr.append(text("PAIR", cx, cy - 4.9, zt, 1.7, bold=False))
+            pr.append(text("APPAIRAGE", cx, cy - 4.9, zt, 1.5, bold=False))
         elif name == "Bouton reset":
-            pr.append(text("RST", cx, cy - 3.3, zt, 1.7, bold=False))
+            pr.append(text("RESET", cx, cy - 3.3, zt, 1.5, bold=False))
         elif name.startswith("USB-C"):
-            pr.append(text("USB-C", cx, cy - 4.1, zt, 1.7, bold=False))
+            pr.append(text("USB-C", cx, cy - 4.1, zt, 1.5, bold=False))
     add("cover", "impression_blanche", *pr)
-    # marquage des bornes sur l'épaulement du bas (face z = BD)
-    mk = []
+    # marquage des bornes sur les épaulements (face z = BD) : bas = basse tension, haut = secteur
+    mk, red = [], []
     zs = BD - 0.01
     for name, _g, x, y, w, d, _h in H.MAIN_PARTS:
         if name.startswith("RJ45"):
             mk.append(text("LAN", AX + x + w / 2, 5.2, zs, 2.2))
-        elif name.startswith("Bornier alim"):
-            mk.append(text("10-60 V", AX + x + w / 2, 8.6, zs, 1.5, bold=False))
-            for i, s in enumerate(("+", "−")):
-                mk.append(text(s, AX + x + 1.75 + 3.5 * i, 4.8, zs, 2.4))
-        elif name.startswith("Bornier bus"):
-            mk.append(text("RS485", AX + x + 3.5, 8.6, zs, 1.5, bold=False))
-            mk.append(text("RS232", AX + x + 10.5, 8.6, zs, 1.5, bold=False))
-            for i, s in enumerate(("A", "B", "TX", "RX", "G")):
-                mk.append(text(s, AX + x + 1.75 + 3.5 * i, 4.8, zs, 1.7))
-        elif name.startswith("Bornier CAN"):
-            mk.append(text("CAN", AX + x + w / 2, HH - 8.6, zs, 1.5, bold=False))
-            for i, s in enumerate(("H", "L", "G")):
-                mk.append(text(s, AX + x + 1.75 + 3.5 * i, HH - 4.8, zs, 1.7))
-        elif name.startswith("Bornier shunt"):
-            mk.append(text("SHUNT", AX + x + w / 2, HH - 8.6, zs, 1.5, bold=False))
-            for i, s in enumerate(("+", "−")):
-                mk.append(text(s, AX + x + 1.75 + 3.5 * i, HH - 4.8, zs, 2.2))
+        for key, titles, pins, size in MARKS:
+            if not name.startswith(key):
+                continue
+            top = y > 1
+            y_title, y_pin = (HH - 8.6, HH - 4.8) if top else (8.6, 4.8)
+            dest = red if key == "Bornier secteur" else mk
+            for dx, t in titles:
+                dest.append(text(t, AX + x + (w / 2 if dx is None else dx), y_title, zs, 1.5, bold=top))
+            pitch = w / len(pins)
+            for i, t in enumerate(pins):
+                dest.append(text(t, AX + x + pitch / 2 + pitch * i, y_pin, zs, size))
     add("cover", "impression_noire", *mk)
-    # capuchon du bouton et conduit de lumière
+    add("cover", "impression_rouge", *red)
+    # capuchon du bouton et conduits de lumière
     for name, _g, x, y, w, d, h in H.FRONT_PARTS:
         cx, cy = BX + x + w / 2, BY + y + d / 2
         if name == "Bouton appairage":
             add("cover", "bouton", cz(cx, cy, BZ + h, 2.45, D + 0.7 - BZ - h) + cz(cx, cy, BZ + h, 3.4, 1.0))
-        elif name == "Voyant RGB":
+        elif name.startswith("Voyant"):
             add("cover", "conduit_lumiere", cz(cx, cy, BZ + 1.3, 1.45, D + 0.35 - BZ - 1.3))
 
 
@@ -271,29 +281,31 @@ def scatter(g, ox, oy, z0, bw, bh, occupied, n, seed, ymax=None):
         placed += 1
 
 
-def terminal(g, x, y, n, z0, flip=False):
-    """Embase coudée + fiche débrochable au pas de 3,5 mm, fils par le bas (−Y), vis vers l'avant (+Z).
+def terminal(g, x, y, n, z0, flip=False, pitch=3.5, mat="bornier_vert"):
+    """Embase coudée + fiche débrochable, fils par le bas (−Y), vis vers l'avant (+Z).
     flip = True : bornier du bord haut de la carte, fils par le haut (+Y)."""
-    w = n * 3.5
+    w = n * pitch
     pivot = Axis((x + w / 2, y + 4.0, 0), (0, 0, 1))
 
-    def put(mat, *solids):
-        add(g, mat, *[s.rotate(pivot, 180) for s in solids] if flip else solids)
+    def put(m, *solids):
+        add(g, m, *[s.rotate(pivot, 180) for s in solids] if flip else solids)
 
     head = bx(x, y, z0, w, 8.0, 8.4) - bx(x + 0.7, y - 0.1, z0 + 0.9, w - 1.4, 6.5, 6.6)
-    put("bornier_vert", head)
+    put(mat, head)
     plug = bx(x + 0.9, y - 10.0, z0 + 1.1, w - 1.8, 15.5, 6.2) + bx(x + 0.15, y - 10.0, z0 + 0.4, w - 0.3, 9.6, 7.6)
     screws, cages = [], []
+    k = pitch / 3.5
     for i in range(n):
-        cx = x + 1.75 + 3.5 * i
-        plug -= cz(cx, y - 5.6, z0 + 8.0 - 1.3, 1.5, 2)
-        plug -= bx(cx - 1.15, y - 10.1, z0 + 1.5, 2.3, 4.0, 2.7)
+        cx = x + pitch / 2 + pitch * i
+        plug -= cz(cx, y - 5.6, z0 + 8.0 - 1.3, 1.5 * k, 2)
+        plug -= bx(cx - 1.15 * k, y - 10.1, z0 + 1.5, 2.3 * k, 4.0, 2.7)
         if i:
-            plug -= bx(cx - 1.75 - 0.12, y - 10.1, z0 + 7.5, 0.24, 9.8, 0.6)
-        s = cz(cx, y - 5.6, z0 + 5.2, 1.32, 1.6) - bx(cx - 1.5, y - 5.6 - 0.22, z0 + 6.35, 3.0, 0.44, 0.6)
+            plug -= bx(cx - pitch / 2 - 0.12, y - 10.1, z0 + 7.5, 0.24, 9.8, 0.6)
+        s = cz(cx, y - 5.6, z0 + 5.2, 1.32 * k, 1.6) - bx(cx - 1.5 * k, y - 5.6 - 0.22, z0 + 6.35, 3.0 * k, 0.44, 0.6)
         screws.append(s)
-        cages.append(bx(cx - 1.05, y - 9.3, z0 + 1.6, 2.1, 2.5, 2.5) - bx(cx - 0.8, y - 9.4, z0 + 1.85, 1.6, 2.2, 2.0))
-    put("bornier_vert", plug)
+        cages.append(bx(cx - 1.05 * k, y - 9.3, z0 + 1.6, 2.1 * k, 2.5, 2.5) -
+                     bx(cx - 0.8 * k, y - 9.4, z0 + 1.85, 1.6 * k, 2.2, 2.0))
+    put(mat, plug)
     put("acier", *screws)
     put("etain", *cages)
     return (x, y, w, 8.0)
@@ -332,40 +344,62 @@ def radio_module(g, x, y, w, d, z0, shield, ant, mark, pads):
     add(g, "or", *pd)
 
 
+def cx_(x, cy, czz, r, h):
+    """Cylindre d'axe X, de x à x + h."""
+    return Pos(x, cy, czz) * Rot(0, 90, 0) * Cylinder(r, h, align=CZ)
+
+
 def build_board_a():
     g = "carteA"
-    pcb = rr(AX + 23.5, AY + 42, H.MAIN["z"], 47, 84, 1.5, H.PCB_T)
+    pcb = rr(AX + PW / 2, AY + PH / 2, H.MAIN["z"], PW, PH, 1.5, H.PCB_T)
     for sx, sy in SCREWS_A:
         pcb -= cz(sx, sy, H.MAIN["z"] - 1, 1.25, 4)
         head = cz(sx, sy, AZ, 2.0, 1.2) - bx(sx - 1.3, sy - 0.2, AZ + 0.7, 2.6, 0.4, 1) - \
             bx(sx - 0.2, sy - 1.3, AZ + 0.7, 0.4, 2.6, 1)
         add(g, "acier", head)
+    # fente d'isolement fraisée sous l'optocoupleur, entre la zone 230 V et la basse tension
+    mz = H.MAINS_ZONE
+    slot_x = mz["x"] - mz["gap"] / 2 - 0.7
+    pcb -= rr(AX + slot_x + 0.7, AY + mz["y"] + 12.5, H.MAIN["z"] - 1, 1.4, 21, 0.69, 4)
     add(g, "pcb_vert", pcb)
     occ = [(sx - AX - 2.6, sy - AY - 2.6, 5.2, 5.2) for sx, sy in SCREWS_A]
+    occ.append((mz["x"] - mz["gap"], mz["y"] - mz["gap"], PW, PH))          # rien près de la zone 230 V
     for sx, sy in STANDOFFS:
         add(g, "nylon", Pos(sx, sy, AZ) * extrude(RegularPolygon(2.0, 6), H.FRONT["z"] - AZ))
         occ.append((sx - AX - 2.4, sy - AY - 2.4, 4.8, 4.8))
-    P = {n: (x, y, w, d, h) for n, _g, x, y, w, d, h in H.MAIN_PARTS}
-    for n, (x, y, w, d, h) in P.items():
+    for n, _grp, x, y, w, d, h in H.MAIN_PARTS:
         occ.append((x - 1.5, y - 1.5, w + 3, d + 3))
         gx, gy = AX + x, AY + y
         if n.startswith("RJ45"):
             rj45(g, gx, gy, AZ)
+        elif n.startswith("Bornier secteur"):
+            terminal(g, gx, gy, 2, AZ, flip=True, pitch=5.08, mat="bornier_gris")
         elif n.startswith("Bornier"):
             terminal(g, gx, gy, round(w / 3.5), AZ, flip=y > 1)
-        elif n.startswith("ISOW1044"):
-            ic(g, gx, gy + 1.4, w, 7.5, h, 10, 1.27, 1.4, AZ, "ISOW1044", msize=1.5)
-        elif n.startswith("INA228"):
-            ic(g, gx, gy, w, d, h, 5, 0.5, 0.95, AZ, None, sides="x")
         elif n == "W5500":
             ic(g, gx, gy, w, d, h, 12, 0.5, 1.0, AZ, "W5500", sides="xy", msize=1.2)
         elif n == "ADM2587E":
             ic(g, gx, gy + 1.4, w, 7.5, h, 10, 1.27, 1.4, AZ, "ADM2587E", msize=1.5)
+        elif n.startswith("ISOW1044"):
+            ic(g, gx, gy + 1.4, w, 7.5, h, 10, 1.27, 1.4, AZ, "ISOW1044", msize=1.5)
         elif n == "MAX3232E":
             ic(g, gx, gy, w, d, h, 8, 1.27, 1.05, AZ, "MAX3232E", msize=1.1)
-        elif n.startswith("LM5164"):
-            ind = rr(gx + 6.25, gy + 6.25, AZ + 0.1, 12.5, 12.5, 1.8, 5.9)
-            add(g, "ferrite", ind)
+        elif n == "LM5164":
+            ic(g, gx, gy, w, d, h, 4, 1.27, 1.05, AZ, "LM5164", msize=0.85)
+        elif n.startswith("PCF85063"):
+            ic(g, gx, gy, w, d, h, 4, 1.27, 1.05, AZ, "PCF85063", msize=0.75)
+        elif n.startswith(("INA228", "ADS1115")):
+            ic(g, gx, gy, w, d, h, 5, 0.5, 0.95, AZ, None, sides="x")
+        elif n.startswith("Q1"):
+            add(g, "ci_noir", bx(gx, gy + 0.9, AZ + 0.05, w, d - 1.8, h))
+            add(g, "etain", bx(gx + 0.3, gy + d - 1.1, AZ, w - 0.6, 1.1, 0.25),
+                *[bx(gx + 0.45 + 1.27 * i, gy, AZ, 0.5, 1.1, 0.25) for i in range(4)])
+        elif n.startswith("TVS"):
+            add(g, "ci_noir", bx(gx + 0.5, gy, AZ + 0.05, w - 1.0, d, h))
+            add(g, "etain", bx(gx, gy + 0.7, AZ, 0.6, d - 1.4, 1.2), bx(gx + w - 0.6, gy + 0.7, AZ, 0.6, d - 1.4, 1.2))
+            add(g, "marquage", bx(gx + w - 1.5, gy + 0.2, AZ + h + 0.05, 0.4, d - 0.4, 0.02))
+        elif n.startswith("Inductance"):
+            add(g, "ferrite", rr(gx + 6.25, gy + 6.25, AZ + 0.1, 12.5, 12.5, 1.8, 5.9))
             add(g, "marquage", text("470", gx + 6.25, gy + 6.25, AZ + 6.0, 3.0, th=0.02))
             add(g, "etain", bx(gx - 0.3, gy + 4.2, AZ, 0.8, 4.1, 1.6), bx(gx + 12.0, gy + 4.2, AZ, 0.8, 4.1, 1.6))
         elif n.startswith("Condensateurs"):
@@ -389,21 +423,37 @@ def build_board_a():
             c = (gx + 4.5, gy + 4.5)
             add(g, "plastique_noir", cz(*c, AZ, 4.5, 5.0) - cz(*c, AZ + 4.0, 1.0, 2))
         elif n.startswith("Connecteur FFC"):
-            add(g, "connecteur_beige", bx(gx, gy + 0.6, AZ, 14, 3.4, 2.5) - bx(gx + 0.9, gy + 1.9, AZ + 0.8, 12.2, 0.8, 3))
-            add(g, "plastique_noir", bx(gx + 0.3, gy + 3.2, AZ + 1.2, 13.4, 1.2, 1.5))
-    # régulateur abaisseur LM5164 (SO-8) près de l'inductance
-    ic(g, AX + 20, AY + 29, 4.9, 3.9, 1.6, 4, 1.27, 1.05, AZ, "LM5164", msize=0.85)
-    occ.append((18.5, 26.5, 8, 9))
-    # sérigraphie
-    add(g, "serigraphie", text("TES-HOME HUB", AX + 38.5, AY + 54.5, AZ, 1.6, th=0.02),
-        text("DIN 3M rev 0.3 carte A", AX + 38.5, AY + 51.8, AZ, 1.05, bold=False, th=0.02))
-    occ.append((30.5, 49.5, 16.5, 7))
-    scatter(g, AX, AY, AZ, 47, 84, occ, 34, seed=7)
+            add(g, "connecteur_beige", bx(gx, gy + 0.6, AZ, w, 3.4, 2.5) - bx(gx + 0.9, gy + 1.9, AZ + 0.8, w - 1.8, 0.8, 3))
+            add(g, "plastique_noir", bx(gx + 0.3, gy + 3.2, AZ + 1.2, w - 0.6, 1.2, 1.5))
+        elif n == "Varistance":
+            add(g, "varistance", cy_(gx + w / 2, gy + 0.4, AZ + 2.4 + 3.8, 3.8, d - 0.8))
+            add(g, "etain", cz(gx + w / 2 - 2.5, gy + d / 2, AZ, 0.35, 3.5), cz(gx + w / 2 + 2.5, gy + d / 2, AZ, 0.35, 3.5))
+        elif n == "Résistance fusible":
+            add(g, "resistance_fusible", cx_(gx + 1.5, gy + d / 2, AZ + 1.75, 1.6, w - 3.0))
+            add(g, "etain", cx_(gx, gy + d / 2, AZ + 1.75, 0.35, w))
+        elif n.startswith("Résistances 3"):
+            for i in range(3):
+                yy = gy + i * 4.0
+                add(g, "resistance", bx(gx + 0.45, yy, AZ, w - 0.9, 1.6, 0.55))
+                add(g, "etain", bx(gx, yy, AZ, 0.45, 1.6, 0.55), bx(gx + w - 0.45, yy, AZ, 0.45, 1.6, 0.55))
+        elif n.startswith("Optocoupleur"):
+            add(g, "ci_noir", bx(gx + 1.75, gy, AZ + 0.2, 6.5, d, h - 0.2))
+            add(g, "etain", *[bx(gx + xx, gy + yy, AZ, 1.9, 0.7, 0.25) for xx in (0, w - 1.9) for yy in (0.7, d - 1.4)])
+            add(g, "marquage", text("814", gx + w / 2, gy + d / 2, AZ + h, 1.3, bold=False, th=0.02))
+    # sérigraphie : nom de la carte et limite de la zone 230 V
+    add(g, "serigraphie", text("TES-HOME HUB", AX + 15, AY + 73, AZ, 1.7, th=0.02),
+        text("DIN 4M  rev 0.3  carte A", AX + 15, AY + 70.3, AZ, 1.15, bold=False, th=0.02),
+        bx(AX + mz["x"] - 1.6, AY + mz["y"] - 1.6, AZ, 0.3, PH - mz["y"] + 0.9, 0.02),
+        bx(AX + mz["x"] - 1.6, AY + mz["y"] - 1.6, AZ, PW - mz["x"] + 1.0, 0.3, 0.02),
+        text("ZONE 230 V~", AX + 47.2, AY + 73.6, AZ, 1.3, th=0.02))
+    occ.append((4.5, 68, 21, 7))
+    if PASSIFS:
+        scatter(g, AX, AY, AZ, PW, PH, occ, 46, seed=7)
 
 
 def build_board_b():
     g = "carteB"
-    pcb = rr(BX + 23.5, BY + 20, H.FRONT["z"], 47, 40, 1.5, H.PCB_T)
+    pcb = rr(BX + QW / 2, BY + QH / 2, H.FRONT["z"], QW, QH, 1.5, H.PCB_T)
     occ = []
     for sx, sy in STANDOFFS:
         pcb -= cz(sx, sy, H.FRONT["z"] - 1, 1.1, 4)
@@ -419,7 +469,7 @@ def build_board_b():
             radio_module(g, gx, gy, w, d, BZ, (1.1, 0.9, 15.8, 17.6, 2.3), 6.2, "ESP32-S3-WROOM-1", 14)
         elif n.startswith("ESP32-H2"):
             radio_module(g, gx, gy, w, d, BZ, (1.0, 0.8, 11.2, 10.2, 1.6), 5.0, "ESP32-H2", 8)
-        elif n == "Voyant RGB":
+        elif n.startswith("Voyant"):
             add(g, "led_boitier", bx(gx, gy, BZ, 3, 3, 0.9) - cz(gx + 1.5, gy + 1.5, BZ + 0.5, 1.1, 1))
             add(g, "conduit_lumiere", cz(gx + 1.5, gy + 1.5, BZ + 0.5, 1.1, 0.4))
         elif n == "Bouton appairage":
@@ -437,11 +487,12 @@ def build_board_b():
             add(g, "or", *[bx(c[0] - 2.75 + 0.5 * i - 0.12, c[1] + 0.35, BZ + h - 6, 0.24, 0.04, 4.5) for i in range(12)])
         elif n.startswith("Connecteur FFC"):
             zb = H.FRONT["z"]
-            add(g, "connecteur_beige", bx(gx, gy + 0.6, zb - 2.5, 14, 3.4, 2.5) - bx(gx + 0.9, gy + 1.9, zb - 3.3, 12.2, 0.8, 3))
-            add(g, "plastique_noir", bx(gx + 0.3, gy + 3.2, zb - 2.7, 13.4, 1.2, 1.5))
-    add(g, "serigraphie", text("carte B", BX + 28.5, BY + 13.5, BZ, 1.15, bold=False, th=0.02))
-    occ.append((22, 12, 13, 3))
-    scatter(g, BX, BY, BZ, 47, 40, occ, 16, seed=11, ymax=33)
+            add(g, "connecteur_beige", bx(gx, gy + 0.6, zb - 2.5, w, 3.4, 2.5) - bx(gx + 0.9, gy + 1.9, zb - 3.3, w - 1.8, 0.8, 3))
+            add(g, "plastique_noir", bx(gx + 0.3, gy + 3.2, zb - 2.7, w - 0.6, 1.2, 1.5))
+    add(g, "serigraphie", text("DIN 4M  rev 0.3  carte B", BX + 32.5, BY + 19.5, BZ, 1.15, bold=False, th=0.02))
+    occ.append((23.5, 18, 18, 3))
+    if PASSIFS:
+        scatter(g, BX, BY, BZ, QW, QH, occ, 22, seed=11, ymax=33)
 
 
 def build_ffc(group, dz):
@@ -455,12 +506,14 @@ def build_ffc(group, dz):
     sp = Spline((ya, za), (ya + 0.3, za + 4), (max(ya, yb) + bulge, mid), (yb + 0.3, zb - 4), (yb, zb),
                 tangents=((0, 1), (0, 1)))
     sk = trace(sp, 0.22)
-    x0 = AX + pa[2] + 1.2
-    add(group, "nappe", Pos(x0, 0, 0) * extrude(Plane.YZ * sk, 11.6))
-    add(group, "nappe_bleu", bx(x0, ya - 0.2, za, 11.6, 0.4, 3.2), bx(x0, yb - 0.2, zb - 3.2, 11.6, 0.4, 3.2))
+    x0, wc = AX + pa[2] + 2.0, pa[4] - 4.0
+    add(group, "nappe", Pos(x0, 0, 0) * extrude(Plane.YZ * sk, wc))
+    add(group, "nappe_bleu", bx(x0, ya - 0.2, za, wc, 0.4, 3.2), bx(x0, yb - 0.2, zb - 3.2, wc, 0.4, 3.2))
 
 
 def main(out):
+    global PASSIFS
+    PASSIFS = "--sans-passifs" not in sys.argv
     os.makedirs(out, exist_ok=True)
     for f in os.listdir(out):
         if f.endswith(".stl"):
@@ -478,4 +531,4 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "/tmp/rendu3m")
+    main(next((a for a in sys.argv[1:] if not a.startswith("--")), "/tmp/rendu_din"))

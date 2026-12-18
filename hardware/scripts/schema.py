@@ -109,7 +109,8 @@ SHEETS = [
                ("IO13", "ETH_MISO"), ("IO14", "ETH_RST"), ("IO21", "RTC_INT"), ("IO38", "LED_R"),
                ("IO47", "LED_G"), ("IO48", "LED_B"), ("IO39", "BUZZER"), ("IO40", "I2C_SDA"),
                ("IO41", "I2C_SCL"), ("IO43 (U0TXD)", "RS232_TX"), ("IO44 (U0RXD)", "RS232_RX"),
-               ("IO8", "CAN_TX"), ("IO16", "CAN_RX"), ("IO2", "SPARE_IO2")], w=230),
+               ("IO8", "CAN_TX"), ("IO16", "CAN_RX"), ("IO42", "LED_SECT_V"), ("IO35", "LED_SECT_R"),
+               ("IO36", "SECTEUR_IN"), ("IO2", "SPARE_IO2")], w=230),
             B("U4", "ESP32-H2-MINI-1|Coprocesseur Zigbee (RCP)",
               [("3V3", "+3V3"), ("EN", "H2_EN"), ("IO9 (BOOT)", "H2_BOOT"), ("GND", "GND")],
               [("TXD0", "H2_TX"), ("RXD0", "H2_RX")]),
@@ -129,6 +130,8 @@ SHEETS = [
             "mettre à jour son firmware (principe de la carte ESP Thread Border Router d'Espressif).",
             "Console et programmation par l'USB natif du S3 (IO19/IO20) : l'UART0 sert au RS232.",
             "IO3, IO45, IO46 (broches de démarrage) laissées libres.",
+            "IO35 et IO36 sont libres sur le module N8R2 (PSRAM quadruple) ; ils ne le sont pas sur les modules "
+            "à PSRAM octale (R8).",
             "Antennes des deux modules au bord de la carte, sans cuivre ni composant dessous ni devant.",
         ],
     },
@@ -228,6 +231,8 @@ SHEETS = [
             B("D7", "BAT54C|OU de diodes pile / 3,3 V", [("A1", "+3V3"), ("A2", "VBAT")], [("K", "VRTC")]),
             B("D6", "LED RGB anode commune|Voyant d'état (conduit de lumière)",
               [("A", "+3V3")], [("R", "LED_RK"), ("G", "LED_GK"), ("B", "LED_BK")]),
+            B("D13", "LED bicolore verte / rouge, anode commune|Voyant secteur (conduit de lumière)",
+              [("A", "+3V3")], [("K vert", "LED_SV_K"), ("K rouge", "LED_SR_K")]),
             B("Q2", "2N7002|Commande du buzzer", [("G", "BUZZER")], [("D", "BUZ_N"), ("S", "GND")]),
         ],
         "passives": [
@@ -246,6 +251,8 @@ SHEETS = [
             P("R27", "1 kΩ", "LED_R", "LED_RK"),
             P("R28", "1 kΩ", "LED_G", "LED_GK"),
             P("R29", "1 kΩ", "LED_B", "LED_BK"),
+            P("R37", "1 kΩ", "LED_SECT_V", "LED_SV_K"),
+            P("R38", "1 kΩ", "LED_SECT_R", "LED_SR_K"),
             P("BZ1", "Buzzer magnétique 3 V", "+3V3", "BUZ_N"),
             P("D8", "1N4148W", "BUZ_N", "+3V3", "roue libre, cathode sur +3V3"),
             P("R30", "10 kΩ", "BUZZER", "GND"),
@@ -254,10 +261,12 @@ SHEETS = [
             "Bouton : appui court = appairage Zigbee ; 10 s au démarrage = retour usine.",
             "Voyant : vert = tout va bien, orange = coupure réseau, rouge = convertisseur non lu, bleu = appairage.",
             "L'horloge garde l'heure sans internet ni courant : les règles horaires restent justes.",
+            "Voyant secteur : vert = secteur présent, rouge = coupure, éteint = état inconnu (ni entrée secteur "
+            "câblée, ni convertisseur qui communique).",
         ],
     },
     {
-        "name": "Batterie : courant par shunt et port CAN isolé",
+        "name": "Batterie : shunt et port CAN isolé. Détection du secteur 230 V",
         "blocks": [
             B("J6", "Bornier 2 pts 3,5 mm|Shunt de batterie, 50 à 75 mV", [],
               [("1 S+", "SHUNT_P_IN"), ("2 S−", "SHUNT_N_IN")]),
@@ -274,6 +283,10 @@ SHEETS = [
             B("D12", "NUP2105L|Protection du bus CAN", [("1", "CAN_H"), ("2", "CAN_L")], [("3", "GND_CAN")]),
             B("JP3", "Cavalier à souder|Terminaison 120 Ω, ouvert par défaut", [("1", "CAN_H")],
               [("2", "CAN_TERM")]),
+            B("J8", "Bornier 2 pts 5,08 mm, 300 V|Secteur public 230 V~, détection seulement", [],
+              [("1 L", "AC_L_IN"), ("2 N", "AC_N")]),
+            B("U13", "LTV-814S|Optocoupleur à entrée alternative, 5 kV",
+              [("AC1", "AC_OPTO"), ("AC2", "AC_N")], [("C", "SECTEUR_IN"), ("E", "GND")]),
         ],
         "passives": [
             P("F2", "PTC 60 V 0,1 A", "SHUNT_P_IN", "SHUNT_P", "protège d'une erreur de câblage"),
@@ -287,6 +300,13 @@ SHEETS = [
             P("C32", "100 nF", "+3V3", "GND", "VIO de U12"),
             P("C33", "10 µF + 100 nF", "CAN_VISO", "GND_CAN", "découplage U12, côté bus"),
             P("R36", "120 Ω 0,25 W", "CAN_TERM", "CAN_L", "en service si JP3 est soudé"),
+            P("F4", "Résistance fusible 10 Ω 1 W", "AC_L_IN", "AC_L", "ZONE 230 V"),
+            P("RV1", "Varistance 275 V~ (07D431K)", "AC_L", "AC_N", "ZONE 230 V : surtensions du réseau"),
+            P("R39", "68 kΩ 1206, 200 V", "AC_L", "AC_R1", "ZONE 230 V"),
+            P("R40", "68 kΩ 1206, 200 V", "AC_R1", "AC_R2", "ZONE 230 V"),
+            P("R42", "68 kΩ 1206, 200 V", "AC_R2", "AC_OPTO", "ZONE 230 V : 1,1 mA sous 230 V"),
+            P("R41", "47 kΩ", "+3V3", "SECTEUR_IN"),
+            P("C34", "100 nF", "SECTEUR_IN", "GND", "lisse les impulsions à 100 Hz"),
         ],
         "notes": [
             "Shunt : posé sur le câble négatif de la batterie, relié à J6 par deux fils fins torsadés. Calibre "
@@ -301,6 +321,15 @@ SHEETS = [
             "CAN : contrôleur TWAI intégré au S3 sur IO8 et IO16. Écoute seule par défaut, pour ne pas perturber "
             "le dialogue entre la batterie et le convertisseur. JP3 reste ouvert quand le boîtier est branché en "
             "dérivation sur un bus déjà terminé à ses deux bouts.",
+            "Détection du secteur : phase et neutre du réseau public, pris avant le convertisseur, sur J8. Le "
+            "courant (1,1 mA) traverse la LED de U13 ; SECTEUR_IN passe à 0 cent fois par seconde tant que le "
+            "secteur est là. Le programme déclare la coupure quand il n'y a plus d'impulsion depuis 40 ms. "
+            "Présence détectée à partir d'environ 90 V. Consommation : 0,26 W.",
+            "ZONE 230 V (J8, F4, RV1, R39, R40, R42, entrée de U13) : isolation renforcée. Au moins 8 mm entre "
+            "tout cuivre de cette zone et le reste de la carte, fente fraisée sous U13, aucun plan de masse "
+            "dessous, marquage sur la carte. Seule la sortie de U13 est du côté basse tension.",
+            "Cette zone touche à la sécurité des personnes : distances, matériaux et essai d'isolement (3 kV) "
+            "sont à faire valider par un électronicien avant tout branchement sur le secteur.",
             "U12 : bus protégé jusqu'à ±58 V, mode commun ±12 V (fiche TI). Référence à confirmer à la "
             "nomenclature selon le stock ; toute puce CAN isolée à alimentation intégrée convient.",
         ],

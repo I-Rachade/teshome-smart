@@ -5,9 +5,11 @@ imprimable. Rien n'est encore fabriqué : la carte doit être relue par un élec
 
 | Fichier | Contenu |
 | --- | --- |
-| [schema/teshome-hub-rev0.3.pdf](schema/teshome-hub-rev0.3.pdf) | Schéma électrique rév. 0.3, 6 feuilles (alimentation et mesure batterie, ESP32-S3 + H2, Ethernet, liaisons Felicity, interface, shunt et CAN). Base de la version rail DIN |
+| [schema/teshome-hub-rev0.3.pdf](schema/teshome-hub-rev0.3.pdf) | Schéma électrique rév. 0.3, 6 feuilles (alimentation et mesure batterie, ESP32-S3 + H2, Ethernet, liaisons Felicity, interface et voyant secteur, shunt, CAN et détection du secteur 230 V). Base de la version rail DIN |
+| [hutschiene-4m/](hutschiene-4m/) | Version rail DIN 4 modules, la cible actuelle : boîtier, deux cartes, aperçus légendés, rendus |
+| [hutschiene-3m/](hutschiene-3m/) | Concept rail DIN 3 modules précédent, sans la détection du secteur. Gardé pour mémoire |
 | [schema/teshome-hub-rev0.1.pdf](schema/teshome-hub-rev0.1.pdf) | Schéma rév. 0.1, celui de la carte de bureau routée ci-dessous |
-| [schema/netlist.csv](schema/netlist.csv) | Liste des 99 réseaux et de leurs points (rév. 0.3) |
+| [schema/netlist.csv](schema/netlist.csv) | Liste des 110 réseaux et de leurs points (rév. 0.3) |
 | [kicad/teshome-hub.kicad_pcb](kicad/teshome-hub.kicad_pcb) | Carte KiCad 7 : 107 composants, 4 couches, routée (1 204 segments, 224 vias), plans de masse, zones d'antenne et d'isolation |
 | [kicad/routage-dessus.png](kicad/routage-dessus.png), [kicad/routage-dessous.png](kicad/routage-dessous.png) | Vues du routage, dessus et dessous (miroir) |
 | [kicad/fabrication/](kicad/fabrication/) | Gerber + perçages en ZIP, BOM et positions : prêts pour JLCPCB (premier lot de 5, sans relecture externe) |
@@ -68,11 +70,33 @@ version rail DIN ; la carte de bureau routée reste en rév. 0.1.
 | Tension de la batterie | Toujours disponible, dernier secours et recalage | Estimation | U10 ADS1115 |
 
 Le port CAN écoute le câble qui relie la batterie au convertisseur, sans y parler par défaut. Le shunt se
-pose sur le câble négatif de la batterie ; l'INA228 additionne le courant en continu. Les deux borniers
-sont sur la face du haut du boîtier rail DIN, les autres restent en bas.
+pose sur le câble négatif de la batterie ; l'INA228 additionne le courant en continu. Sur le boîtier rail
+DIN 4 modules, ces deux borniers sont en bas avec toute la basse tension.
 
 Reste à faire : le programme (lecture INA228 et compteur d'ampères-heures, écoute CAN), et le choix
 définitif de la puce CAN selon le stock du fabricant.
+
+## Présence du secteur public (rév. 0.3)
+
+Le boîtier sait de deux façons si le courant du secteur public est là :
+
+1. Par le convertisseur, quand il communique : il donne la tension de son entrée secteur.
+2. Par sa propre entrée 230 V, bornier L / N sur la face du haut : deux fils fins pris sur l'arrivée du
+   secteur, avant le convertisseur, derrière un petit disjoncteur ou un porte-fusible. Elle marche avec
+   n'importe quel convertisseur, même muet.
+
+Circuit de l'entrée 230 V (feuille 6) : résistance fusible 10 Ω, varistance 275 V~, trois résistances
+68 kΩ en série, optocoupleur à entrée alternative LTV-814S. Le courant est d'environ 1,1 mA et la
+dissipation de 0,26 W. Le programme déclare la coupure après 40 ms sans impulsion, et la présence à
+partir d'environ 90 V. Le voyant SECTEUR de la façade (D13, deux couleurs) est vert quand le secteur est
+là, rouge pendant la coupure, éteint tant que l'état est inconnu.
+
+Sécurité : la zone 230 V de la carte A est seule sur la face du haut, à 8 mm au moins de tout autre
+cuivre, avec une fente fraisée sous l'optocoupleur. Elle doit être validée par un électronicien
+(distances, essai d'isolement à 3 kV) avant tout branchement au secteur. Rien n'est encore fabriqué ni
+essayé.
+
+Reste à faire : le programme (comptage des impulsions sur IO36, voyant, envoi de l'état aux règles).
 
 ## La carte KiCad (état au 18/12/2026)
 

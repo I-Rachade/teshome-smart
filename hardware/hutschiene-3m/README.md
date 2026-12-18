@@ -1,5 +1,9 @@
 # TES-HOME Hub rév. 0.3 : rail DIN 3 modules, toutes les fonctions
 
+> Concept précédent. La cible actuelle est la version 4 modules, avec la détection du secteur 230 V :
+> [../hutschiene-4m/](../hutschiene-4m/). Les scripts de rendu ont été renommés `rendu_din_*.py` et
+> dessinent maintenant la version 4 modules ; ces images-ci viennent du commit 6260d01.
+
 Boîtier 53 × 90 × 58 mm (3 modules). Rien n'est retiré par rapport à la version de bureau.
 
 | Changement | Pourquoi |
