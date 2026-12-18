@@ -1,15 +1,19 @@
 # Matériel TES-HOME Hub
 
-Révision 0.1 : schéma de conception et boîtier imprimable. Rien n'est encore fabriqué.
+Révision 0.1 : schéma de conception, carte KiCad placée (pas encore routée) et boîtier imprimable.
+Rien n'est encore fabriqué.
 
 | Fichier | Contenu |
 | --- | --- |
 | [schema/teshome-hub-rev0.1.pdf](schema/teshome-hub-rev0.1.pdf) | Schéma électrique, 5 feuilles (alimentation, ESP32-S3 + H2, Ethernet, liaisons Felicity, interface) |
-| [schema/netlist.csv](schema/netlist.csv) | Liste des 83 réseaux et de leurs points |
+| [schema/netlist.csv](schema/netlist.csv) | Liste des 87 réseaux et de leurs points |
+| [kicad/teshome-hub.kicad_pcb](kicad/teshome-hub.kicad_pcb) | Carte KiCad 7 : 107 composants placés, 4 couches, plans de masse, zones d'antenne et d'isolation. **Pistes non routées** |
+| [kicad/placement-dessus.png](kicad/placement-dessus.png) | Vue du placement, face composants |
+| [kicad/bom-jlcpcb.csv](kicad/bom-jlcpcb.csv), [kicad/cpl-jlcpcb.csv](kicad/cpl-jlcpcb.csv) | Nomenclature et positions au format JLCPCB (références LCSC à compléter) |
 | [boitier/boitier-base.stl](boitier/boitier-base.stl), [boitier-couvercle.stl](boitier/boitier-couvercle.stl) | Boîtier à imprimer en 3D |
 | `boitier/*.step` | Mêmes pièces + carte et assemblage, pour un logiciel de CAO ou un fabricant |
 | `boitier/rendu-*.png` | Vues 3D : ouvert, fermé, éclaté, arrière |
-| `scripts/schema.py`, `scripts/boitier.py`, `scripts/rendus.sh` | Régénèrent tout depuis le code |
+| `scripts/schema.py`, `scripts/carte.py`, `scripts/boitier.py`, `scripts/rendus.sh` | Régénèrent tout depuis le code (`carte.py` se lance avec le Python système qui contient le module `pcbnew` de KiCad 7) |
 
 ![Vue éclatée](boitier/rendu-eclate.png)
 
@@ -22,6 +26,18 @@ Révision 0.1 : schéma de conception et boîtier imprimable. Rien n'est encore 
   Espressif. Les deux modules ont l'antenne au bord de la carte.
 - 3 prises RJ45 en façade : LAN (Ethernet W5500), FELICITY 485 (RS485 isolé), FELICITY 232.
 - USB-C sur le côté pour l'atelier, horloge sauvegardée par pile, bouton d'appairage, voyant RGB, buzzer.
+
+## La carte KiCad (état au 18/12/2026)
+
+- Contrôle DRC : aucune erreur de placement (chevauchements, bords, zones interdites). Restent les 327
+  liaisons à router et des avertissements de sérigraphie (textes qui se chevauchent), à nettoyer au routage.
+- Couches : dessus (composants), masse, 3,3 V, dessous. Zone RS485 isolée (GND_ISO) séparée par une saignée
+  sous l'ADM2587E. Pas de cuivre devant les antennes des deux modules.
+- Le cavalier de terminaison 120 Ω est passé sur la barrette JP2 (2 × 5) : 3 cavaliers au total.
+- Points à vérifier sur les fiches avant fabrication : brochage du RJ45 HR911105A (LED, points milieux),
+  empreinte de l'ESP32-H2-MINI-1 (reprise de l'ESP32-C6-MINI-1, même famille), sens du bornier et de la
+  LED RGB, résistance RON du LM5164 (calculateur TI), brochage RS232 Felicity.
+- Remplir les zones de cuivre dans KiCad avec la touche B après ouverture.
 
 ## Le boîtier en bref
 
@@ -39,7 +55,7 @@ Révision 0.1 : schéma de conception et boîtier imprimable. Rien n'est encore 
 | --- | --- | --- | --- |
 | 1 | Valider le principe sur le kit Espressif + module RS485 (`docs/materiel-prototype.md`) | TES-HOME + Claude | Lecture d'un vrai Felicity, une prise Zigbee pilotée |
 | 2 | Relever le brochage RJ45 et les registres Modbus de chaque modèle Felicity vendu | TES-HOME | Profils dans `firmware/profiles/` |
-| 3 | Saisir ce schéma dans KiCad, choisir les références exactes disponibles chez l'assembleur (LCSC, JLCPCB), contrôle ERC | Claude ou électronicien | Projet KiCad |
+| 3 | ~~Saisir ce schéma dans KiCad~~ fait (carte placée) ; choisir les références LCSC exactes | Claude ou électronicien | Projet KiCad |
 | 4 | Router la carte (4 couches conseillées), zones d'antenne dégagées, isolation 2,5 kV du RS485, DRC | Électronicien | Fichiers Gerber + liste de placement |
 | 5 | Relecture du schéma et du routage par un électronicien | Électronicien | Corrections |
 | 6 | Fabriquer 5 à 10 cartes assemblées (JLCPCB ou PCBWay), imprimer les boîtiers | TES-HOME | Prototypes |

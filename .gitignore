@@ -12,3 +12,7 @@ firmware/test/host/test_felicity
 *.key
 secure_boot_signing_key*
 .env
+# KiCad : préférences locales
+*.kicad_prl
+hardware/kicad/*-backups/
+__pycache__/

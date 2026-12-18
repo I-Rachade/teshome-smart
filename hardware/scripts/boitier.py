@@ -18,24 +18,24 @@ OUT = os.path.normpath(os.path.join(HERE, "..", "boitier"))
 
 # --- Carte ---
 PCB_W, PCB_D, PCB_T = 100.0, 70.0, 1.6
-HOLES = [(3.5, 28), (96.5, 20), (40, 66.5), (66, 66.5)]
+HOLES = [(3.5, 28), (96.5, 20), (45, 66.5), (66, 66.5)]
 CORNER_NOTCH = 7.0  # coins de la carte découpés pour laisser passer les bossages des vis du couvercle
 
 # (nom, x, y, largeur X, profondeur Y, hauteur) ; origine = coin avant gauche de la carte, dessus de la carte.
 PARTS = [
-    ("RJ45 LAN", 6, -2, 16, 21, 13.5),
-    ("RJ45 FELICITY 485", 26, -2, 16, 21, 13.5),
-    ("RJ45 FELICITY 232", 46, -2, 16, 21, 13.5),
+    ("RJ45 LAN", 8, -2, 16, 21, 13.5),
+    ("RJ45 FELICITY 485", 27.5, -2, 16, 21, 13.5),
+    ("RJ45 FELICITY 232", 47, -2, 16, 21, 13.5),
     ("Bornier 12-60 V", 68, -1, 10.2, 8, 10),
-    ("USB-C", 94.5, 27, 7.5, 9, 3.3),
+    ("USB-C", 93.0, 27, 7.5, 9, 3.3),
     ("ESP32-S3-WROOM-1", 8, 44.5, 18, 25.5, 3.1),
-    ("ESP32-H2-MINI-1", 80, 53.4, 13.2, 16.6, 2.4),
+    ("ESP32-H2-MINI-1", 78.5, 53.4, 13.2, 16.6, 2.4),
     ("W5500", 12, 27, 7, 7, 1.4),
-    ("ADM2587E", 29, 27, 12.8, 10.3, 2.65),
-    ("MAX3232E", 49, 30, 9.9, 3.9, 1.75),
-    ("Cavaliers JP2", 48, 38, 10, 5, 8.5),
+    ("ADM2587E", 29, 28, 12.8, 10.3, 2.65),
+    ("MAX3232E", 51.5, 30, 9.9, 3.9, 1.75),
+    ("Cavaliers JP2", 29, 20.3, 12.7, 5, 8.5),
     ("LM5164", 77, 25, 5, 4, 1.7),
-    ("L1 47uH", 82, 12, 10, 10, 4.5),
+    ("L1 47uH", 79.5, 9.5, 12.5, 12.5, 6.0),
     ("TPS62162 + L2", 77, 32, 7, 4, 2),
     ("Pile CR1220", 31, 49, 13, 13, 4),
     ("Bouton appairage", 58, 54, 6, 6, 5),
