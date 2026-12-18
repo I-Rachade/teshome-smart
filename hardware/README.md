@@ -5,7 +5,8 @@ imprimable. Rien n'est encore fabriqué : la carte doit être relue par un élec
 
 | Fichier | Contenu |
 | --- | --- |
-| [schema/teshome-hub-rev0.1.pdf](schema/teshome-hub-rev0.1.pdf) | Schéma électrique, 5 feuilles (alimentation, ESP32-S3 + H2, Ethernet, liaisons Felicity, interface) |
+| [schema/teshome-hub-rev0.3.pdf](schema/teshome-hub-rev0.3.pdf) | Schéma électrique rév. 0.3, 5 feuilles (alimentation et mesure batterie, ESP32-S3 + H2, Ethernet, liaisons Felicity, interface). Base de la version rail DIN |
+| [schema/teshome-hub-rev0.1.pdf](schema/teshome-hub-rev0.1.pdf) | Schéma rév. 0.1, celui de la carte de bureau routée ci-dessous |
 | [schema/netlist.csv](schema/netlist.csv) | Liste des 87 réseaux et de leurs points |
 | [kicad/teshome-hub.kicad_pcb](kicad/teshome-hub.kicad_pcb) | Carte KiCad 7 : 107 composants, 4 couches, routée (1 204 segments, 224 vias), plans de masse, zones d'antenne et d'isolation |
 | [kicad/routage-dessus.png](kicad/routage-dessus.png), [kicad/routage-dessous.png](kicad/routage-dessous.png) | Vues du routage, dessus et dessous (miroir) |
@@ -23,12 +24,39 @@ imprimable. Rien n'est encore fabriqué : la carte doit être relue par un élec
 ## La carte en bref
 
 - Carte 100 × 70 mm, coins découpés, 4 trous de fixation M3.
-- Entrée 12–60 V DC sur bornier, alimentée par la batterie du convertisseur : le boîtier reste allumé
+- Entrée 10–60 V DC sur bornier, alimentée par la batterie du convertisseur : le boîtier reste allumé
   pendant la coupure. Protection : fusible réarmable, TVS 64 V, anti-inversion.
 - ESP32-S3-WROOM-1 (WiFi, Bluetooth, règles) + ESP32-H2-MINI-1 (Zigbee), comme la carte de référence
   Espressif. Les deux modules ont l'antenne au bord de la carte.
 - 3 prises RJ45 en façade : LAN (Ethernet W5500), FELICITY 485 (RS485 isolé), FELICITY 232.
 - USB-C sur le côté pour l'atelier, horloge sauvegardée par pile, bouton d'appairage, voyant RGB, buzzer.
+
+## Entrée batterie et mesure de la tension (rév. 0.3)
+
+Le boîtier est alimenté par la batterie et mesure sa tension sur sa propre borne. Cette mesure sert à
+calculer un pourcentage de charge quand le convertisseur ne le donne pas, et de secours quand la liaison
+avec le convertisseur tombe.
+
+| Point | Rév. 0.1 | Rév. 0.3 |
+| --- | --- | --- |
+| Plage d'entrée | Annoncée 12–60 V | 10–60 V : démarrage à 9 V, tenue continue 64 V (pièces 100 V derrière la TVS) |
+| + et − inversés | Q1 bloque, mais la TVS D1 conduisait et faisait déclencher le fusible | D1 bidirectionnelle : aucun courant, le boîtier reste éteint sans dégât |
+| Mesure de tension | Pont à 1 % après le fusible, ADC de l'ESP32 : environ ±3 % (±1,5 V à 52 V) | Pont à 0,1 % pris sur la borne, ADC 16 bits ADS1115 : ±0,3 % (±0,15 V à 52 V), 3 mV de résolution |
+| Étalonnage | Aucun | Un point, au multimètre, depuis l'app ; gardé en mémoire |
+| Secours | Aucun | L'ADC de l'ESP32 reste câblé si l'ADS1115 ne répond pas |
+
+Câblage conseillé : deux fils fins (0,5 à 1 mm²) directement sur les bornes de la batterie, avec un fusible
+de 1 A côté batterie. Pris au loin sur un câble de puissance, le boîtier mesurerait la chute de tension du
+câble en plus.
+
+Limite à connaître : la tension ne donne qu'une estimation du pourcentage. Elle baisse quand un gros
+appareil tire du courant et monte pendant la charge, et sur une batterie lithium LiFePO4 elle ne bouge
+presque pas entre 20 % et 90 %. Le programme lisse donc la mesure, et le pourcentage du convertisseur
+reste prioritaire quand il est disponible.
+
+Programme : `firmware/components/vbat` (lecture, lissage, étalonnage), testé par
+`firmware/test/host/test_vbat.c`. Les pièces nouvelles (U10, D9, C28) seront placées sur les cartes de la
+version rail DIN ; la carte de bureau routée reste en rév. 0.1.
 
 ## La carte KiCad (état au 18/12/2026)
 
@@ -72,7 +100,7 @@ Points à faire vérifier par l'électronicien :
 | 4 | ~~Router la carte~~ fait avec Freerouting ; corriger les points ci-dessus | Électronicien | Gerber définitifs |
 | 5 | Relecture du schéma et du routage par un électronicien | Électronicien | Corrections |
 | 6 | Fabriquer 5 à 10 cartes assemblées (JLCPCB ou PCBWay), imprimer les boîtiers | TES-HOME | Prototypes |
-| 7 | Tests : 12 à 60 V, inversion, surtension, chaleur 45 °C, 72 h sans arrêt, portée Zigbee dans une maison en béton, chaque modèle Felicity | TES-HOME + Claude | Rapport de tests |
+| 7 | Tests : 10 à 60 V, inversion, surtension, chaleur 45 °C, 72 h sans arrêt, portée Zigbee dans une maison en béton, chaque modèle Felicity | TES-HOME + Claude | Rapport de tests |
 | 8 | Pilote chez 3 à 5 clients pendant un mois | TES-HOME | Retours terrain, rév. 0.2 |
 | 9 | Conformité : marquage CE (directive radio RED 2014/53/UE, CEM, RoHS) si vente en Europe ; homologation des équipements radio auprès de l'ARCEP Togo pour le Togo. Les modules Espressif déjà certifiés réduisent les essais. À confirmer avec un laboratoire | TES-HOME + laboratoire | Certificats |
 | 10 | Série : boîtier injecté (moule) ou boîtier standard du commerce découpé, banc de programmation et de test, identité unique et Secure Boot par boîtier, étiquette QR, notice | TES-HOME + fabricant | Produit vendable |

@@ -1,4 +1,7 @@
 """
+ATTENTION : cette carte correspond à la révision 0.1 du schéma (commit f6e8584). Le schéma est passé en
+révision 0.3 (ADC ADS1115, D9, C28) ; ces pièces seront placées sur les cartes de la version rail DIN.
+
 Carte TES-HOME Hub rév. 0.1 dans KiCad : empreintes, réseaux, placement, plans de masse, zones interdites.
 
 Source unique : les feuilles de schema.py (réseaux et passifs) + les tables de brochage ci-dessous
