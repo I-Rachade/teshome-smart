@@ -16,6 +16,7 @@ dans le projet Claude TES-HOME SMART.
 | `firmware/components/felicity` | Trame Modbus RTU, décodage par profil, lecture UART | Fait, testé sur ordinateur ; à tester sur un convertisseur |
 | `firmware/components/zigbee_gw` | Passerelle Zigbee (coordinateur sur l'ESP32-H2) | À faire : pour l'instant journalise les commandes |
 | `firmware/profiles` | Profils par famille de convertisseurs Felicity | Format prêt, registres à relever |
+| `hardware/` | Schéma électrique, boîtier 3D, feuille de route jusqu'au produit | Rév. 0.1, à faire relire |
 | `docs/materiel-prototype.md` | Liste du matériel et câblage du kit | Prêt |
 | `cloud/`, `app/` | API Cloudflare et apps | Étape 3 |
 

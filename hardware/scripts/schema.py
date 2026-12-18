@@ -1,0 +1,386 @@
+"""
+Schéma électrique TES-HOME Hub, révision 0.1 (schéma de conception).
+
+Style « étiquettes de réseau » : chaque broche porte le nom de son réseau (en bleu) ; deux broches qui
+portent le même nom sont reliées, y compris d'une feuille à l'autre. Les composants passifs sont
+listés sous chaque feuille avec les deux réseaux qu'ils relient.
+
+Le script vérifie aussi que chaque réseau relie au moins deux points (contrôle simple, pas un ERC).
+
+Usage : python3 -I hardware/scripts/schema.py
+Sortie : hardware/schema/teshome-hub-rev0.1.pdf, une page SVG par feuille, et netlist.csv
+"""
+import collections
+import csv
+import html
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.normpath(os.path.join(HERE, "..", "schema"))
+REV = "0.1"
+
+# Réseaux qui peuvent n'avoir qu'un seul point (broches laissées libres volontairement).
+SINGLE_OK = {"SPARE_IO2", "PG_3V3"}
+
+Block = collections.namedtuple("Block", "ref value left right w")
+Passive = collections.namedtuple("Passive", "ref value net_a net_b note")
+
+
+def B(ref, value, left, right=(), w=210):
+    return Block(ref, value, list(left), list(right), w)
+
+
+def P(ref, value, a, b, note=""):
+    return Passive(ref, value, a, b, note)
+
+
+SHEETS = [
+    {
+        "name": "Alimentation 12–60 V DC → 5 V → 3,3 V",
+        "blocks": [
+            B("J1", "Bornier 2 pts 5,08 mm|Entrée batterie 12–60 V", [], [("1 +", "VIN_RAW"), ("2 −", "GND")]),
+            B("Q1", "P-MOSFET 100 V (SQJ401EP)|Anti-inversion de polarité", [("D", "VIN_F")],
+              [("S", "VIN"), ("G", "Q1_G")]),
+            B("U1", "LM5164 (TI)|Abaisseur 6–100 V, 1 A → 5 V",
+              [("VIN", "VIN"), ("EN/UVLO", "EN_5V"), ("RON", "RON_5V"), ("GND", "GND")],
+              [("BST", "BST_5V"), ("SW", "SW_5V"), ("FB", "FB_5V")]),
+            B("U2", "TPS62162 (TI)|Abaisseur 3–17 V, 1 A → 3,3 V",
+              [("VIN", "+5V"), ("EN", "+5V"), ("GND", "GND")],
+              [("SW", "SW_3V3"), ("VOS", "+3V3"), ("PG", "PG_3V3")]),
+        ],
+        "passives": [
+            P("F1", "PTC 0,5 A 72 V", "VIN_RAW", "VIN_F"),
+            P("D1", "TVS SMBJ64A", "VIN_F", "GND", "cathode sur VIN_F"),
+            P("D2", "Zener 12 V BZT52C12", "VIN", "Q1_G", "cathode sur VIN : limite VGS"),
+            P("R1", "100 kΩ", "Q1_G", "GND"),
+            P("C1", "2× 2,2 µF 100 V X7R", "VIN", "GND", "au plus près de U1"),
+            P("R2", "1 MΩ", "VIN", "EN_5V", "UVLO ≈ 9 V avec R3"),
+            P("R3", "200 kΩ", "EN_5V", "GND"),
+            P("R4", "à calculer (fiche TI)", "VIN", "RON_5V", "fixe la fréquence"),
+            P("C2", "2,2 nF", "BST_5V", "SW_5V"),
+            P("L1", "47 µH, 1,5 A", "SW_5V", "+5V_BUCK"),
+            P("R5", "100 kΩ 1 %", "+5V_BUCK", "FB_5V", "VFB 1,2 V → 5,0 V"),
+            P("R6", "31,6 kΩ 1 %", "FB_5V", "GND"),
+            P("C3", "2× 22 µF 10 V", "+5V_BUCK", "GND"),
+            P("D3", "Schottky PMEG6030", "+5V_BUCK", "+5V", "anode → cathode"),
+            P("D4", "Schottky PMEG6030", "VBUS_USB", "+5V", "USB-C pour l'atelier"),
+            P("C4", "10 µF", "+5V", "GND"),
+            P("L2", "2,2 µH", "SW_3V3", "+3V3"),
+            P("C5", "22 µF", "+3V3", "GND"),
+            P("R7", "100 kΩ", "+3V3", "PG_3V3"),
+            P("R8", "100 kΩ 1 %", "VIN", "VIN_SENSE", "58 V → 2,6 V"),
+            P("R9", "4,7 kΩ 1 %", "VIN_SENSE", "GND"),
+            P("C6", "100 nF", "VIN_SENSE", "GND"),
+        ],
+        "notes": [
+            "Le boîtier est alimenté par la batterie du convertisseur : il reste allumé pendant la coupure.",
+            "Valeurs de U1 (RON, inductance, condensateurs) à confirmer avec le calculateur TI WEBENCH.",
+            "VIN_SENSE donne la tension batterie au S3 même si la liaison Modbus tombe.",
+        ],
+    },
+    {
+        "name": "ESP32-S3 (cerveau) et ESP32-H2 (radio Zigbee)",
+        "blocks": [
+            B("U3", "ESP32-S3-WROOM-1-N8R2|8 Mo flash, 2 Mo PSRAM",
+              [("3V3", "+3V3"), ("EN", "S3_EN"), ("IO0 (BOOT)", "BTN_PAIR"), ("IO1 (ADC)", "VIN_SENSE"),
+               ("IO4", "RS485_TX"), ("IO5", "RS485_RX"), ("IO6", "RS485_DE"), ("IO7", "H2_EN"),
+               ("IO15", "H2_BOOT"), ("IO17", "H2_RX"), ("IO18", "H2_TX"), ("IO19", "USB_D−"),
+               ("IO20", "USB_D+"), ("GND", "GND")],
+              [("IO9", "ETH_INT"), ("IO10", "ETH_CS"), ("IO11", "ETH_MOSI"), ("IO12", "ETH_SCLK"),
+               ("IO13", "ETH_MISO"), ("IO14", "ETH_RST"), ("IO21", "RTC_INT"), ("IO38", "LED_R"),
+               ("IO47", "LED_G"), ("IO48", "LED_B"), ("IO39", "BUZZER"), ("IO40", "I2C_SDA"),
+               ("IO41", "I2C_SCL"), ("IO43 (U0TXD)", "RS232_TX"), ("IO44 (U0RXD)", "RS232_RX"),
+               ("IO2", "SPARE_IO2")], w=230),
+            B("U4", "ESP32-H2-MINI-1|Coprocesseur Zigbee (RCP)",
+              [("3V3", "+3V3"), ("EN", "H2_EN"), ("IO9 (BOOT)", "H2_BOOT"), ("GND", "GND")],
+              [("TXD0", "H2_TX"), ("RXD0", "H2_RX")]),
+        ],
+        "passives": [
+            P("R10", "10 kΩ", "+3V3", "S3_EN"),
+            P("C7", "1 µF", "S3_EN", "GND", "démarrage propre"),
+            P("R11", "10 kΩ", "+3V3", "H2_EN"),
+            P("C8", "1 µF", "H2_EN", "GND"),
+            P("R12", "10 kΩ", "+3V3", "H2_BOOT"),
+            P("C9", "10 µF + 100 nF", "+3V3", "GND", "près de U3"),
+            P("C10", "10 µF + 100 nF", "+3V3", "GND", "près de U4"),
+            P("TP1", "pastille de test", "SPARE_IO2", "—"),
+        ],
+        "notes": [
+            "S3 ↔ H2 : UART 460 800 bauds, pile Zigbee Espressif en mode RCP. Le S3 pilote EN et BOOT du H2 pour "
+            "mettre à jour son firmware (principe de la carte ESP Thread Border Router d'Espressif).",
+            "Console et programmation par l'USB natif du S3 (IO19/IO20) : l'UART0 sert au RS232.",
+            "IO3, IO45, IO46 (broches de démarrage) laissées libres.",
+            "Antennes des deux modules au bord de la carte, sans cuivre ni composant dessous ni devant.",
+        ],
+    },
+    {
+        "name": "Ethernet (W5500)",
+        "blocks": [
+            B("U5", "W5500 (WIZnet)|MAC + PHY 10/100 en SPI",
+              [("SCLK", "ETH_SCLK"), ("SCSn", "ETH_CS"), ("MOSI", "ETH_MOSI"), ("MISO", "ETH_MISO"),
+               ("INTn", "ETH_INT"), ("RSTn", "ETH_RST"), ("XI", "XTAL25_I"), ("XO", "XTAL25_O"),
+               ("VDD/AVDD", "+3V3"), ("GND", "GND")],
+              [("TXP", "ETH_TXP"), ("TXN", "ETH_TXN"), ("RXP", "ETH_RXP"), ("RXN", "ETH_RXN"),
+               ("ACTLED", "ETH_LED_ACT"), ("LINKLED", "ETH_LED_LINK"), ("EXRES1", "EXRES1")], w=220),
+            B("J2", "RJ45 + transfo + LED (HR911105A)|« LAN »",
+              [("TD+", "ETH_TXP"), ("TD−", "ETH_TXN"), ("RD+", "ETH_RXP"), ("RD−", "ETH_RXN"),
+               ("LED1 K", "ETH_LED_ACT"), ("LED1 A", "LEDA_ACT"), ("LED2 K", "ETH_LED_LINK"),
+               ("LED2 A", "LEDA_LINK"), ("Blindage", "GND_CHASSIS")]),
+        ],
+        "passives": [
+            P("Y1", "Quartz 25 MHz", "XTAL25_I", "XTAL25_O"),
+            P("C11", "18 pF", "XTAL25_I", "GND"),
+            P("C12", "18 pF", "XTAL25_O", "GND"),
+            P("R13", "12,4 kΩ 1 %", "EXRES1", "GND"),
+            P("R14", "330 Ω", "+3V3", "LEDA_ACT"),
+            P("R15", "330 Ω", "+3V3", "LEDA_LINK"),
+            P("R16", "10 kΩ", "+3V3", "ETH_RST"),
+            P("C13", "10 µF + 4× 100 nF", "+3V3", "GND", "une par broche d'alimentation"),
+            P("R17", "1 MΩ", "GND_CHASSIS", "GND"),
+            P("C14", "1 nF 2 kV", "GND_CHASSIS", "GND"),
+        ],
+        "notes": [
+            "Réseau de terminaison des paires (49,9 Ω, 6,8 nF) et point milieu : reprendre le schéma de référence "
+            "WIZnet du W5500 avec le RJ45 choisi.",
+        ],
+    },
+    {
+        "name": "Liaisons convertisseur Felicity (RS485 isolé, RS232)",
+        "blocks": [
+            B("U6", "ADM2587E (Analog Devices)|RS485 isolé 2,5 kV, DC-DC intégré",
+              [("VCC", "+3V3"), ("TXD", "RS485_TX"), ("RXD", "RS485_RX"), ("DE", "RS485_DE"),
+               ("RE (actif bas)", "RS485_DE"), ("GND1", "GND")],
+              [("A", "COM_A"), ("B", "COM_B"), ("VISOOUT", "VISO"), ("VISOIN", "VISO"), ("GND2", "GND_ISO")],
+              w=260),
+            B("D5", "SM712|Protection RS485", [("1", "COM_A"), ("2", "COM_B")], [("3", "GND_ISO")]),
+            B("JP2", "Barrette 2×4 + 2 cavaliers|Choix broches 3-4 ou 5-6",
+              [("1", "COM_A"), ("3", "COM_A"), ("5", "COM_B"), ("7", "COM_B")],
+              [("2", "A_P34"), ("4", "A_P56"), ("6", "B_P34"), ("8", "B_P56")]),
+            B("J3", "RJ45 « FELICITY 485 »|Câble droit vers le port COM",
+              [("3", "A_P34"), ("4", "B_P34"), ("5", "A_P56"), ("6", "B_P56"), ("8 (à confirmer)", "GND_ISO")]),
+            B("U7", "MAX3232E|RS232 3,3 V",
+              [("T1IN", "RS232_TX"), ("R1OUT", "RS232_RX"), ("VCC", "+3V3"), ("GND", "GND"),
+               ("C1+", "C1P"), ("C1−", "C1N")],
+              [("T1OUT", "COM232_TX"), ("R1IN", "COM232_RX"), ("C2+", "C2P"), ("C2−", "C2N"), ("V+", "VPOS"),
+               ("V−", "VNEG")]),
+            B("J4", "RJ45 « FELICITY 232 »|Brochage à relever",
+              [("TX ?", "COM232_TX"), ("RX ?", "COM232_RX"), ("GND ?", "GND")]),
+        ],
+        "passives": [
+            P("R18", "120 Ω", "COM_A", "TERM", "fin de ligne"),
+            P("JP1", "cavalier terminaison", "TERM", "COM_B"),
+            P("R19", "680 Ω", "VISO", "COM_A", "polarisation"),
+            P("R20", "680 Ω", "COM_B", "GND_ISO", "polarisation"),
+            P("C15", "10 µF + 100 nF", "+3V3", "GND", "côté logique"),
+            P("C16", "10 µF + 100 nF", "VISO", "GND_ISO", "côté isolé"),
+            P("C17", "100 nF", "C1P", "C1N"),
+            P("C18", "100 nF", "C2P", "C2N"),
+            P("C19", "100 nF", "VPOS", "GND"),
+            P("C20", "100 nF", "VNEG", "GND"),
+            P("C21", "100 nF", "+3V3", "GND"),
+        ],
+        "notes": [
+            "Isolation RS485 : protège le boîtier et la box internet des écarts de masse avec le convertisseur.",
+            "T-REX : A/B sur les broches 3-4 du RJ45 (parfois 5-6) d'après l'intégration ha_felicity. "
+            "Vérifier le manuel de chaque modèle avant de router.",
+            "Ne pas brancher le boîtier sur la batterie si le convertisseur la lit déjà : un seul maître RS485.",
+        ],
+    },
+    {
+        "name": "USB-C, horloge, bouton, LED, buzzer",
+        "blocks": [
+            B("J5", "USB-C 16 broches (UFP)|Atelier et mise à jour",
+              [("VBUS", "VBUS_USB"), ("D+", "USB_D+"), ("D−", "USB_D−"), ("CC1", "CC1"), ("CC2", "CC2"),
+               ("GND", "GND"), ("Blindage", "GND_CHASSIS")]),
+            B("U8", "USBLC6-2SC6|Protection ESD USB",
+              [("I/O1", "USB_D+"), ("I/O2", "USB_D−")], [("VBUS", "VBUS_USB"), ("GND", "GND")]),
+            B("U9", "PCF85063A (NXP)|Horloge I2C",
+              [("SDA", "I2C_SDA"), ("SCL", "I2C_SCL"), ("INT (actif bas)", "RTC_INT"), ("VDD", "VRTC"), ("VSS", "GND")],
+              [("OSCI", "XTAL32_I"), ("OSCO", "XTAL32_O")]),
+            B("D7", "BAT54C|OU de diodes pile / 3,3 V", [("A1", "+3V3"), ("A2", "VBAT")], [("K", "VRTC")]),
+            B("D6", "LED RGB anode commune|Voyant d'état (conduit de lumière)",
+              [("A", "+3V3")], [("R", "LED_RK"), ("G", "LED_GK"), ("B", "LED_BK")]),
+            B("Q2", "2N7002|Commande du buzzer", [("G", "BUZZER")], [("D", "BUZ_N"), ("S", "GND")]),
+        ],
+        "passives": [
+            P("R21", "5,1 kΩ", "CC1", "GND"),
+            P("R22", "5,1 kΩ", "CC2", "GND"),
+            P("Y2", "Quartz 32,768 kHz 7 pF", "XTAL32_I", "XTAL32_O"),
+            P("BT1", "Support pile CR1220", "VBAT", "GND", "+ sur VBAT"),
+            P("C22", "100 nF", "VRTC", "GND"),
+            P("R23", "4,7 kΩ", "+3V3", "I2C_SDA"),
+            P("R24", "4,7 kΩ", "+3V3", "I2C_SCL"),
+            P("R25", "10 kΩ", "+3V3", "RTC_INT"),
+            P("SW1", "Bouton « appairage »", "BTN_PAIR", "GND", "face avant"),
+            P("R26", "10 kΩ", "+3V3", "BTN_PAIR"),
+            P("C23", "100 nF", "BTN_PAIR", "GND"),
+            P("SW2", "Bouton reset (trou)", "S3_EN", "GND", "trombone"),
+            P("R27", "1 kΩ", "LED_R", "LED_RK"),
+            P("R28", "1 kΩ", "LED_G", "LED_GK"),
+            P("R29", "1 kΩ", "LED_B", "LED_BK"),
+            P("BZ1", "Buzzer magnétique 3 V", "+3V3", "BUZ_N"),
+            P("D8", "1N4148W", "BUZ_N", "+3V3", "roue libre, cathode sur +3V3"),
+            P("R30", "10 kΩ", "BUZZER", "GND"),
+        ],
+        "notes": [
+            "Bouton : appui court = appairage Zigbee ; 10 s au démarrage = retour usine.",
+            "Voyant : vert = tout va bien, orange = coupure réseau, rouge = convertisseur non lu, bleu = appairage.",
+            "L'horloge garde l'heure sans internet ni courant : les règles horaires restent justes.",
+        ],
+    },
+]
+
+PIN = 22
+STUB = 26
+NET_W = 120
+FONT = "DejaVu Sans, Arial, sans-serif"
+
+
+def esc(s):
+    return html.escape(str(s), quote=True)
+
+
+def block_size(b):
+    n = max(len(b.left), len(b.right), 1)
+    return b.w, 54 + n * PIN
+
+
+def render_sheet(idx, sheet, total):
+    W = 1650
+    parts = []
+    y0 = 110
+    x, y, row_h = 30, y0, 0
+    placed = []
+    for b in sheet["blocks"]:
+        bw, bh = block_size(b)
+        foot_w = bw + 2 * (STUB + NET_W) + 30
+        if x + foot_w > W - 20:
+            x, y, row_h = 30, y + row_h + 30, 0
+        placed.append((b, x + STUB + NET_W, y, bw, bh))
+        x += foot_w
+        row_h = max(row_h, bh)
+    y_end = y + row_h + 40
+
+    for b, bx, by, bw, bh in placed:
+        title, sub = (b.value.split("|") + [""])[:2]
+        parts.append(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="6" fill="#fafafa" stroke="#222" '
+                     f'stroke-width="1.4"/>')
+        parts.append(f'<text x="{bx + bw / 2}" y="{by + 18}" text-anchor="middle" font-weight="700" '
+                     f'font-size="13">{esc(b.ref)} · {esc(title)}</text>')
+        parts.append(f'<text x="{bx + bw / 2}" y="{by + 34}" text-anchor="middle" font-size="10.5" '
+                     f'fill="#555">{esc(sub)}</text>')
+        for side, pins in (("L", b.left), ("R", b.right)):
+            for i, (pin, net) in enumerate(pins):
+                py = by + 54 + i * PIN + 4
+                if side == "L":
+                    parts.append(f'<line x1="{bx - STUB}" y1="{py}" x2="{bx}" y2="{py}" stroke="#222"/>')
+                    parts.append(f'<text x="{bx + 6}" y="{py + 4}" font-size="11">{esc(pin)}</text>')
+                    parts.append(f'<text x="{bx - STUB - 4}" y="{py + 4}" font-size="11" text-anchor="end" '
+                                 f'fill="#0b57d0" font-weight="600">{esc(net)}</text>')
+                else:
+                    parts.append(f'<line x1="{bx + bw}" y1="{py}" x2="{bx + bw + STUB}" y2="{py}" stroke="#222"/>')
+                    parts.append(f'<text x="{bx + bw - 6}" y="{py + 4}" font-size="11" text-anchor="end">'
+                                 f'{esc(pin)}</text>')
+                    parts.append(f'<text x="{bx + bw + STUB + 4}" y="{py + 4}" font-size="11" fill="#0b57d0" '
+                                 f'font-weight="600">{esc(net)}</text>')
+
+    # Tableau des passifs
+    ty = y_end
+    cols = [(30, "Repère"), (100, "Valeur"), (330, "Entre"), (480, "Et"), (630, "Remarque")]
+    parts.append(f'<text x="30" y="{ty}" font-size="13" font-weight="700">Composants passifs</text>')
+    ty += 22
+    for cx, label in cols:
+        parts.append(f'<text x="{cx}" y="{ty}" font-size="11" font-weight="700" fill="#444">{label}</text>')
+    parts.append(f'<line x1="30" y1="{ty + 6}" x2="900" y2="{ty + 6}" stroke="#bbb"/>')
+    for p in sheet["passives"]:
+        ty += 19
+        vals = [p.ref, p.value, p.net_a, p.net_b, p.note]
+        for (cx, _), v in zip(cols, vals):
+            color = "#0b57d0" if cx in (330, 480) and v != "—" else "#222"
+            weight = "600" if cx in (330, 480) else "400"
+            parts.append(f'<text x="{cx}" y="{ty}" font-size="11" fill="{color}" font-weight="{weight}">'
+                         f'{esc(v)}</text>')
+    # Notes à droite du tableau
+    ny = y_end
+    parts.append(f'<text x="940" y="{ny}" font-size="13" font-weight="700">Notes</text>')
+    for n in sheet["notes"]:
+        words, line, lines = n.split(), "", []
+        for w_ in words:
+            if len(line) + len(w_) + 1 > 95:
+                lines.append(line)
+                line = w_
+            else:
+                line = (line + " " + w_).strip()
+        lines.append(line)
+        for i, l in enumerate(lines):
+            ny += 18
+            parts.append(f'<text x="{952 if i else 940}" y="{ny}" font-size="11">{"• " if i == 0 else ""}'
+                         f'{esc(l)}</text>')
+        ny += 6
+    H = max(ty, ny) + 70
+    head = [
+        f'<rect x="0" y="0" width="{W}" height="{H}" fill="white"/>',
+        f'<text x="30" y="42" font-size="22" font-weight="700">TES-HOME Hub rév. {REV} · feuille {idx}/{total} : '
+        f'{esc(sheet["name"])}</text>',
+        f'<text x="30" y="66" font-size="11.5" fill="#a15c00">Schéma de conception : à saisir dans KiCad, contrôler '
+        f'(ERC, DRC) et faire relire par un électronicien avant toute fabrication.</text>',
+        f'<text x="30" y="84" font-size="11.5" fill="#555">Les noms en bleu sont des réseaux : même nom = même fil, '
+        f'y compris entre feuilles.</text>',
+        f'<rect x="10" y="10" width="{W - 20}" height="{H - 20}" fill="none" stroke="#999"/>',
+        f'<text x="{W - 30}" y="{H - 24}" font-size="10" fill="#777" text-anchor="end">TES-HOME SMART · '
+        f'hardware/scripts/schema.py</text>',
+    ]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
+            f'font-family="{FONT}">' + "".join(head + parts) + "</svg>")
+
+
+def check_nets():
+    count = collections.Counter()
+    where = collections.defaultdict(list)
+    for s in SHEETS:
+        for b in s["blocks"]:
+            for pin, net in b.left + b.right:
+                count[net] += 1
+                where[net].append(f"{b.ref}.{pin}")
+        for p in s["passives"]:
+            for net in (p.net_a, p.net_b):
+                if net != "—":
+                    count[net] += 1
+                    where[net].append(p.ref)
+    lonely = sorted(n for n, c in count.items() if c < 2 and n not in SINGLE_OK)
+    return count, where, lonely
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    count, where, lonely = check_nets()
+    if lonely:
+        print("Réseaux avec un seul point :", ", ".join(f"{n} ({where[n]})" for n in lonely))
+        return 1
+    import cairosvg
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    for i, s in enumerate(SHEETS, 1):
+        svg = render_sheet(i, s, len(SHEETS))
+        path = os.path.join(OUT, f"feuille-{i}.svg")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(svg)
+        pdf = os.path.join(OUT, f".feuille-{i}.pdf")
+        cairosvg.svg2pdf(bytestring=svg.encode(), write_to=pdf)
+        writer.append(pdf)
+        os.remove(pdf)
+    with open(os.path.join(OUT, f"teshome-hub-rev{REV}.pdf"), "wb") as f:
+        writer.write(f)
+    with open(os.path.join(OUT, "netlist.csv"), "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["reseau", "points"])
+        for net in sorted(where):
+            w.writerow([net, " ".join(where[net])])
+    print(f"{len(SHEETS)} feuilles, {len(where)} réseaux, aucun réseau isolé.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
