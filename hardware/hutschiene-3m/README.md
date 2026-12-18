@@ -1,0 +1,17 @@
+# TES-HOME Hub rév. 0.3 : rail DIN 3 modules, toutes les fonctions
+
+Boîtier 53 × 90 × 58 mm (3 modules). Rien n'est retiré par rapport à la version de bureau.
+
+| Changement | Pourquoi |
+| --- | --- |
+| Deux cartes empilées : carte A 47 × 84 mm (alim, Ethernet, RS485, RS232, horloge, buzzer) et carte B 47 × 40 mm sous la façade (ESP32-S3, ESP32-H2, voyant, boutons, USB-C) | Utilise la profondeur du boîtier au lieu de la largeur |
+| Un bornier 5 points A / B / TX / RX / GND au lieu de deux borniers séparés | RS485 et RS232 partagent la masse, gain de 8 mm |
+| Borniers débrochables au pas de 3,5 mm (au lieu de 5,08) | Gain de 30 % de largeur, câblage plus facile sur le tableau |
+| USB-C vertical sur la façade | Libère la face du bas, accessible sans démonter |
+| Liaison des cartes par nappe FFC 16 voies | Fin, pas cher, montage facile en usine |
+| Antennes WiFi et Zigbee sous la façade, loin du rail | Meilleure portée qu'au fond contre le métal |
+
+Fichiers : `boitier-din-decoupes.step/.stl` (boîtier avec découpes), `assemblage-din.step`, rendus PNG.
+Script : `hardware/scripts/hutschiene3m.py`. Le contrôle d'encombrement passe sans alerte.
+
+À confirmer : profil intérieur du boîtier (parois, gradin, hauteur de façade) sur un échantillon 3 modules.
