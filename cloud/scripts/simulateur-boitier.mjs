@@ -60,7 +60,7 @@ ws.addEventListener("message", async (e) => {
     });
   } else if (m.t === "rules") {
     state.rulesVersion = m.version;
-    console.log(`règles v${m.version} reçues`, JSON.stringify(m.body.standard.shed_soc));
+    console.log("règles reçues : version %d, seuils %s", m.version, JSON.stringify(m.body.standard.shed_soc));
     send({ t: "rules_applied", version: m.version });
   } else if (m.t === "cmd") {
     state.devices.set(m.device, m.on);

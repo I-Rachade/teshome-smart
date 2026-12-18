@@ -1,14 +1,18 @@
 # Mises à jour de sécurité automatiques des dépendances (PR ouvertes par Dependabot).
+# cooldown : on attend 7 jours après la publication d'une version (une version piégée est souvent retirée avant).
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /cloud
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 5
   - package-ecosystem: npm
     directory: /app
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 5
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
