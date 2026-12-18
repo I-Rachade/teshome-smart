@@ -125,7 +125,7 @@ export function adminRoutes(r: Router) {
       ).bind(id),
       db.prepare("SELECT serial, firmware, online, last_seen_at, revoked_at FROM hubs WHERE home_id = ?").bind(id),
       db.prepare("SELECT id, name, kind, model, priority, surplus_load, is_on, reachable FROM devices WHERE home_id = ? ORDER BY priority, name").bind(id),
-      db.prepare("SELECT ts, soc, grid, pv_w, load_w, battery_w FROM telemetry WHERE home_id = ? ORDER BY ts DESC LIMIT 1").bind(id),
+      db.prepare("SELECT ts, soc, grid, pv_w, load_w, battery_w, battery_v FROM telemetry WHERE home_id = ? ORDER BY ts DESC LIMIT 1").bind(id),
       db.prepare("SELECT id, kind, message, created_at, read_at FROM alerts WHERE home_id = ? ORDER BY created_at DESC LIMIT 30").bind(id),
       db.prepare(
         `SELECT a.ts, a.action, a.detail, COALESCE(u.email, a.actor) AS actor FROM audit_log a LEFT JOIN users u ON u.id = a.actor

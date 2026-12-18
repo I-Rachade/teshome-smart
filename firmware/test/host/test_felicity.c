@@ -73,7 +73,7 @@ static void test_decodage(void)
     rules_energy_t e;
     felicity_decode(&p, raw, raw2, &e);
     CHECK(e.valid);
-    CHECK(e.soc == 87);
+    CHECK(e.soc == 87 && !e.soc_unknown);
     CHECK(e.grid_present); /* 230,1 V */
     CHECK(e.pv_w == 2000);
     CHECK(e.load_w == -1000);

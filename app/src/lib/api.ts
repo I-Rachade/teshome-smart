@@ -85,6 +85,10 @@ export interface Latest {
   ts: number;
   valid: boolean;
   soc: number | null;
+  /** D'où vient le pourcentage : convertisseur ou tension de la batterie. */
+  soc_src?: "inverter" | "voltage" | null;
+  /** Tension de la batterie mesurée par le boîtier. */
+  battery_v?: number | null;
   grid: boolean | null;
   pv_w: number | null;
   load_w: number | null;

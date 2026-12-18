@@ -84,3 +84,53 @@ describe("protocole boîtier", () => {
     expect(hubMsg.safeParse({ t: "cmd", id: "x" }).success).toBe(false);
   });
 });
+
+describe("tension de la batterie", () => {
+  const base = () => defaultRuleSet();
+
+  it("anciennes règles : réglages de tension ajoutés avec leur valeur par défaut", () => {
+    const old = base() as any;
+    delete old.standard.soc_source;
+    delete old.standard.voltage_curve;
+    const r = ruleSetSchema.parse(old);
+    expect(r.standard.soc_source).toBe("auto");
+    expect(r.standard.voltage_curve).toHaveLength(9);
+  });
+
+  it("courbe d'une batterie plomb 12 V acceptée, courbe qui descend ou hors 10-60 V refusée", () => {
+    const rs = base();
+    rs.standard.soc_source = "voltage";
+    rs.standard.voltage_curve = [{ v: 11.8, soc: 0 }, { v: 12.7, soc: 100 }];
+    expect(ruleSetSchema.safeParse(rs).success).toBe(true);
+    rs.standard.voltage_curve = [{ v: 12.7, soc: 0 }, { v: 11.8, soc: 100 }];
+    expect(ruleSetSchema.safeParse(rs).success).toBe(false);
+    rs.standard.voltage_curve = [{ v: 9, soc: 0 }, { v: 12, soc: 100 }];
+    expect(ruleSetSchema.safeParse(rs).success).toBe(false);
+    rs.standard.voltage_curve = [{ v: 12, soc: 0 }];
+    expect(ruleSetSchema.safeParse(rs).success).toBe(false);
+  });
+
+  it("règle du client sur la tension", () => {
+    const rs = base();
+    rs.custom = [
+      {
+        id: "pompe",
+        name: "Pompe coupée sous 47 V",
+        enabled: true,
+        when: { type: "voltage_below", volts: 47 },
+        if: [{ type: "grid", present: false }],
+        then: [{ type: "off", devices: [3] }],
+      },
+    ];
+    expect(ruleSetSchema.safeParse(rs).success).toBe(true);
+    (rs.custom[0]!.if as any) = [{ type: "voltage_between", min: 50, max: 48 }];
+    expect(ruleSetSchema.safeParse(rs).success).toBe(false);
+    (rs.custom[0]!.when as any) = { type: "voltage_below", volts: 70 };
+    expect(ruleSetSchema.safeParse(rs).success).toBe(false);
+  });
+
+  it("mesure du boîtier avec la tension", () => {
+    expect(hubMsg.safeParse({ t: "tel", valid: true, soc: 40, soc_src: "voltage", battery_v: 25.4, grid: false, pv_w: 0, load_w: 300, battery_w: -300 }).success).toBe(true);
+    expect(hubMsg.safeParse({ t: "tel", valid: true, soc: 40, battery_v: 500, grid: false, pv_w: 0, load_w: 300, battery_w: -300 }).success).toBe(false);
+  });
+});

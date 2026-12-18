@@ -66,6 +66,10 @@ ws.addEventListener("message", async (e) => {
     state.devices.set(m.device, m.on);
     console.log(`commande : appareil ${m.device} ${m.on ? "ON" : "OFF"}`);
     send({ t: "ack", id: m.id, ok: true });
+  } else if (m.t === "vbat_cal") {
+    console.log("étalonnage de la tension : %d mV", m.mv);
+    state.vcal = m.mv / 1000 - batteryVolts(state.soc);
+    send({ t: "ack", id: m.id, ok: true });
   } else if (m.t === "permit_join") {
     send({ t: "ack", id: m.id, ok: true });
   } else if (m.t === "error") {
@@ -77,13 +81,19 @@ ws.addEventListener("close", (e) => {
   process.exit(e.code === 1000 ? 0 : 1);
 });
 
+/** Tension d'une batterie lithium 48 V selon sa charge (approximation linéaire entre 48 et 54,4 V). */
+function batteryVolts(soc) {
+  return 48 + (6.4 * soc) / 100;
+}
+
 setInterval(() => {
   if (ws.readyState !== WebSocket.OPEN) return;
   if (!state.grid) state.soc = Math.max(0, state.soc - 1);
   else state.soc = Math.min(100, state.soc + 1);
   const load = [...state.devices.values()].filter(Boolean).length * 350;
   const pv = state.grid ? 1500 : 0;
-  send({ t: "tel", valid: true, soc: state.soc, grid: state.grid, pv_w: pv, load_w: load, battery_w: state.grid ? pv - load : -load });
+  const battery_v = Math.round((batteryVolts(state.soc) + (state.vcal ?? 0)) * 100) / 100;
+  send({ t: "tel", valid: true, soc: state.soc, soc_src: "inverter", battery_v, grid: state.grid, pv_w: pv, load_w: load, battery_w: state.grid ? pv - load : -load });
 }, 5000);
 
 if (process.argv.includes("--coupure")) {

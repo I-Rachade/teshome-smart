@@ -370,3 +370,15 @@ button:disabled { opacity: 0.45; cursor: default; }
   #etiquette, #etiquette * { visibility: visible; }
   #etiquette { position: fixed; left: 0; top: 0; border: 0; }
 }
+
+/* Courbe tension -> pourcentage de la batterie */
+.curve { padding: 4px 12px; }
+.curve-row { display: grid; grid-template-columns: 1fr 1fr 36px; gap: 10px; align-items: center; padding: 6px 0; }
+.curve-row + .curve-row { border-top: 0.5px solid var(--sep); }
+.curve-row.head { font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 0 4px; }
+.curve-row input { width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--fill); font-size: 16px; }
+.curve-row input:focus { outline: 2px solid var(--brand); }
+.chip[aria-disabled="true"] { pointer-events: none; }
+.calib { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; margin-bottom: 14px; }
+.calib .field { margin: 0; }
+.calib .btn { min-height: 48px; }

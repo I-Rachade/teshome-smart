@@ -70,6 +70,24 @@ export function hubRoutes(r: Router) {
   });
 
   /** Ouvre l'appairage Zigbee du boîtier pour ajouter un appareil. */
+  /**
+   * Étalonnage de la mesure de tension : le technicien ou le client lit la tension de la batterie au
+   * multimètre et la saisit ; le boîtier corrige sa mesure (vbat_calibrate) et la garde.
+   */
+  r.post("/api/homes/:homeId/hub/vbat-calibration", async (c) => {
+    const user = await requireUser(c);
+    const homeId = c.params.homeId!;
+    await requireHome(c.env, user.id, homeId, "editRules");
+    const b = await body(c, z.object({ volts: z.number().min(10).max(60) }).strict());
+    const serial = await hubOfHome(c.env, homeId);
+    if (!serial) throw new HttpError(404, "no_hub");
+    const mv = Math.round(b.volts * 1000);
+    const res = await callHub<{ ok: boolean; err?: string }>(c.env, serial, "/vbat_cal", { id: newId(), mv });
+    await audit(c.env, user.id, homeId, "vbat_calibrated", { mv, ok: res.ok }, c.ip);
+    if (!res.ok) throw new HttpError(503, res.err ?? "hub_error");
+    return json({ ok: true });
+  });
+
   r.post("/api/homes/:homeId/hub/pairing", async (c) => {
     const user = await requireUser(c);
     const homeId = c.params.homeId!;

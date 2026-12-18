@@ -29,7 +29,7 @@ export function historyRoutes(r: Router) {
     await requireHome(c.env, user.id, c.params.homeId!, "view");
     const hours = Math.min(Math.max(Number(c.url.searchParams.get("hours") ?? "24") || 24, 1), 168);
     const { results } = await c.env.DB.prepare(
-      "SELECT ts, soc, grid, pv_w, load_w, battery_w FROM telemetry WHERE home_id = ? AND ts > ? ORDER BY ts LIMIT 10080",
+      "SELECT ts, soc, grid, pv_w, load_w, battery_w, battery_v FROM telemetry WHERE home_id = ? AND ts > ? ORDER BY ts LIMIT 10080",
     )
       .bind(c.params.homeId, Date.now() - hours * 3_600_000)
       .all();

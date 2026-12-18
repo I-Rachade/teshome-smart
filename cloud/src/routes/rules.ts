@@ -3,7 +3,7 @@ import { audit } from "../lib/audit";
 import { requireUser } from "../lib/auth";
 import { body, HttpError, json, type Router } from "../lib/http";
 import { callHub, hubOfHome } from "../lib/hubs";
-import { defaultRuleSet, referencedDevices, ruleSetSchema, type RuleSet } from "../lib/rules";
+import { defaultRuleSet, loadRuleSet, referencedDevices, ruleSetSchema, type RuleSet } from "../lib/rules";
 import type { Env } from "../env";
 
 async function save(env: Env, homeId: string, userId: string, rs: RuleSet): Promise<number> {
@@ -26,7 +26,7 @@ export function ruleRoutes(r: Router) {
       .bind(c.params.homeId)
       .first<{ version: number; body: string; updated_at: number }>();
     if (!row) throw new HttpError(404, "not_found");
-    return json({ version: row.version, rules: JSON.parse(row.body), updated_at: row.updated_at, defaults: defaultRuleSet() });
+    return json({ version: row.version, rules: loadRuleSet(row.body), updated_at: row.updated_at, defaults: defaultRuleSet() });
   });
 
   r.put("/api/homes/:homeId/rules", async (c) => {

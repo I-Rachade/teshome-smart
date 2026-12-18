@@ -250,10 +250,12 @@ describe("boîtier", () => {
     const rules = await h.next();
     expect(rules.t).toBe("rules");
     expect(rules.body.standard.shed_soc["4"]).toBe(101);
+    expect(rules.body.standard.soc_source).toBe("auto");
+    expect(rules.body.standard.voltage_curve[0]).toEqual({ v: 44, soc: 0 });
 
     h.send({ t: "devices", list: [{ id: 4, kind: "zigbee", model: "TS011F", on: true, reachable: true }] });
     h.send({ t: "tel", valid: true, soc: 80, grid: true, pv_w: 1200, load_w: 900, battery_w: 300 });
-    h.send({ t: "tel", valid: true, soc: 79, grid: false, pv_w: 0, load_w: 900, battery_w: -900 });
+    h.send({ t: "tel", valid: true, soc: 79, soc_src: "voltage", battery_v: 52.62, grid: false, pv_w: 0, load_w: 900, battery_w: -900 });
     h.send({ t: "ping" });
     expect((await h.next()).t).toBe("pong");
 
@@ -263,6 +265,8 @@ describe("boîtier", () => {
     const home = (await api(`/api/homes/${homeId}`, { token: owner })).body;
     expect(home.hub.online).toBe(true);
     expect(home.hub.latest.soc).toBe(79);
+    expect(home.hub.latest.battery_v).toBe(52.62);
+    expect(home.hub.latest.soc_src).toBe("voltage");
 
     const devices = (await api(`/api/homes/${homeId}/devices`, { token: owner })).body.devices;
     expect(devices).toHaveLength(1);
@@ -287,9 +291,23 @@ describe("boîtier", () => {
     expect((await api(`/api/homes/${homeId}/rules`, { method: "PUT", body: rs, token: owner })).status).toBe(200);
     expect((await h.next()).body.custom[0].id).toBe("clim");
 
+    // Courbe de batterie plomb 24 V, pourcentage d'après la tension : envoyée au boîtier.
+    rs.standard.soc_source = "voltage";
+    rs.standard.voltage_curve = [{ v: 23.6, soc: 0 }, { v: 24.4, soc: 50 }, { v: 25.4, soc: 100 }];
+    expect((await api(`/api/homes/${homeId}/rules`, { method: "PUT", body: rs, token: owner })).status).toBe(200);
+    expect((await h.next()).body.standard).toMatchObject({ soc_source: "voltage", voltage_curve: [{ v: 23.6, soc: 0 }, { v: 24.4, soc: 50 }, { v: 25.4, soc: 100 }] });
+
+    // Étalonnage de la tension au multimètre : le boîtier reçoit la valeur en millivolts.
+    expect((await api(`/api/homes/${homeId}/hub/vbat-calibration`, { body: { volts: 5 }, token: owner })).status).toBe(400);
+    const calP = api(`/api/homes/${homeId}/hub/vbat-calibration`, { body: { volts: 24.83 }, token: owner });
+    const cal = await h.next();
+    expect(cal).toMatchObject({ t: "vbat_cal", mv: 24830 });
+    h.send({ t: "ack", id: cal.id, ok: true });
+    expect((await calP).status).toBe(200);
+
     // Journal.
     const log = (await api(`/api/homes/${homeId}/audit`, { token: owner })).body.entries.map((e: any) => e.action);
-    expect(log).toEqual(expect.arrayContaining(["device_command", "rules_updated", "hub_claimed"]));
+    expect(log).toEqual(expect.arrayContaining(["device_command", "rules_updated", "hub_claimed", "vbat_calibrated"]));
     h.ws.close();
   });
 

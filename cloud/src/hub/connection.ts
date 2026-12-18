@@ -13,7 +13,7 @@ import type { Env } from "../env";
 import { createAlert } from "../lib/alerts";
 import { b64url, importHubKey, randomBytes, verifyHubSignature } from "../lib/crypto";
 import { authMessage, hubAuthMsg, hubMsg, MAX_HUB_MESSAGE, PROTOCOL_VERSION, type CloudMsg, type HubMsg } from "../lib/protocol";
-import type { RuleSet } from "../lib/rules";
+import { loadRuleSet } from "../lib/rules";
 
 const AUTH_TIMEOUT_MS = 10_000;
 const OFFLINE_GRACE_MS = 120_000;
@@ -32,6 +32,8 @@ interface Latest {
   ts: number;
   valid: boolean;
   soc: number | null;
+  soc_src: "inverter" | "voltage" | null;
+  battery_v: number | null;
   grid: boolean | null;
   pv_w: number | null;
   load_w: number | null;
@@ -65,6 +67,10 @@ export class HubConnection extends DurableObject<Env> {
       case "/permit_join": {
         const b = (await request.json()) as { id: string; seconds: number };
         return Response.json(await this.sendAndWait({ t: "permit_join", id: b.id, seconds: b.seconds }, b.id));
+      }
+      case "/vbat_cal": {
+        const b = (await request.json()) as { id: string; mv: number };
+        return Response.json(await this.sendAndWait({ t: "vbat_cal", id: b.id, mv: b.mv }, b.id));
       }
       case "/rules":
         await this.pushRules();
@@ -191,7 +197,17 @@ export class HubConnection extends DurableObject<Env> {
   private async onTelemetry(homeId: string, m: Extract<HubMsg, { t: "tel" }>): Promise<void> {
     const prev = await this.ctx.storage.get<Latest>("latest");
     const now = Date.now();
-    const latest: Latest = { ts: now, valid: m.valid, soc: m.soc, grid: m.grid, pv_w: m.pv_w, load_w: m.load_w, battery_w: m.battery_w };
+    const latest: Latest = {
+      ts: now,
+      valid: m.valid,
+      soc: m.soc,
+      soc_src: m.soc_src ?? null,
+      battery_v: m.battery_v ?? null,
+      grid: m.grid,
+      pv_w: m.pv_w,
+      load_w: m.load_w,
+      battery_w: m.battery_w,
+    };
     await this.ctx.storage.put("latest", latest);
     if (!m.valid) return;
 
@@ -203,7 +219,7 @@ export class HubConnection extends DurableObject<Env> {
     // Batterie faible : une alerte en passant sous le seuil, pas à chaque mesure.
     if (m.soc !== null && prev?.soc != null && m.grid === false) {
       const rs = await this.env.DB.prepare("SELECT body FROM rule_sets WHERE home_id = ?").bind(homeId).first<{ body: string }>();
-      const threshold = rs ? (JSON.parse(rs.body) as RuleSet).standard.low_battery_alert_soc : 20;
+      const threshold = rs ? loadRuleSet(rs.body).standard.low_battery_alert_soc : 20;
       if (prev.soc >= threshold && m.soc < threshold) {
         await createAlert(this.env, homeId, "low_battery", `Batterie faible : ${m.soc} %, réseau toujours coupé.`);
       }
@@ -213,9 +229,9 @@ export class HubConnection extends DurableObject<Env> {
     if (now - lastSaved >= TELEMETRY_EVERY_MS) {
       await this.ctx.storage.put("lastSaved", now);
       await this.env.DB.prepare(
-        "INSERT OR REPLACE INTO telemetry (home_id, ts, soc, grid, pv_w, load_w, battery_w) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO telemetry (home_id, ts, soc, grid, pv_w, load_w, battery_w, battery_v) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       )
-        .bind(homeId, now, m.soc, m.grid === null ? null : m.grid ? 1 : 0, m.pv_w, m.load_w, m.battery_w)
+        .bind(homeId, now, m.soc, m.grid === null ? null : m.grid ? 1 : 0, m.pv_w, m.load_w, m.battery_w, m.battery_v ?? null)
         .run();
       await this.env.DB.prepare("UPDATE hubs SET last_seen_at = ? WHERE home_id = ?").bind(now, homeId).run();
     }
@@ -288,7 +304,7 @@ export class HubConnection extends DurableObject<Env> {
     this.send(ws, {
       t: "rules",
       version: rs.version,
-      body: JSON.parse(rs.body) as RuleSet,
+      body: loadRuleSet(rs.body),
       devices: results.map((d) => ({ id: d.hub_device_id, priority: d.priority, surplus: d.surplus_load === 1 })),
     });
   }

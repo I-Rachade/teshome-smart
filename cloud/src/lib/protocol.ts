@@ -36,7 +36,11 @@ export const hubMsg = z.discriminatedUnion("t", [
     .object({
       t: z.literal("tel"),
       valid: z.boolean(),
+      /** Pourcentage utilisé par les règles, et d'où il vient (convertisseur ou tension de la batterie). */
       soc: pct.nullable(),
+      soc_src: z.enum(["inverter", "voltage"]).nullable().optional(),
+      /** Tension de la batterie mesurée par le boîtier (entrée 10 à 60 V). */
+      battery_v: z.number().min(0).max(80).nullable().optional(),
       grid: z.boolean().nullable(),
       pv_w: watts.nullable(),
       load_w: watts.nullable(),
@@ -60,6 +64,7 @@ export type CloudMsg =
   | { t: "cmd"; id: string; device: number; on: boolean; hold_s: number }
   | { t: "rules"; version: number; body: RuleSet; devices: { id: number; priority: number; surplus: boolean }[] }
   | { t: "permit_join"; id: string; seconds: number }
+  | { t: "vbat_cal"; id: string; mv: number }
   | { t: "pong" }
   | { t: "error"; code: string };
 

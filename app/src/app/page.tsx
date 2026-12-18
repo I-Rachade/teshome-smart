@@ -69,7 +69,9 @@ export default function Accueil() {
                     {l?.valid && l.soc != null ? l.soc : "–"}
                     <small>%</small>
                   </span>
-                  <span className="gauge-label">Batterie</span>
+                  <span className="gauge-label">
+                    {l?.battery_v ? `Batterie · ${l.battery_v.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} V` : "Batterie"}
+                  </span>
                 </div>
               </div>
               <div className="hero-foot">

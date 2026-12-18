@@ -33,10 +33,10 @@ une signature enregistrée ne peut pas être rejouée. Le boîtier vérifie le c
 
 | Message | Quand | Contenu |
 | --- | --- | --- |
-| `tel` | toutes les 5 à 10 s | `valid`, `soc` (%), `grid` (bool), `pv_w`, `load_w`, `battery_w` (W, + charge / − décharge) |
+| `tel` | toutes les 5 à 10 s | `valid`, `soc` (% utilisé par les règles), `soc_src` (`inverter` ou `voltage`), `battery_v` (V, mesurée par le boîtier, entrée 10 à 60 V), `grid` (bool), `pv_w`, `load_w`, `battery_w` (W, + charge / − décharge) |
 | `devices` | au démarrage et après un appairage | `list`: `[{id, kind: "zigbee"\|"tuya_wifi", model, on, reachable}]` |
 | `state` | un appareil change d'état | `id`, `on`, `by`: `rule` \| `manual` \| `local` |
-| `ack` | réponse à `cmd` ou `permit_join` | `id`, `ok`, `err` |
+| `ack` | réponse à `cmd`, `permit_join` ou `vbat_cal` | `id`, `ok`, `err` |
 | `rules_applied` | règles reçues et chargées | `version` |
 | `notify` | une règle du client demande de prévenir | `rule`, `message` |
 | `ping` | toutes les 30 s sans autre message | le cloud répond `pong` |
@@ -51,6 +51,7 @@ Le cloud détecte lui-même la coupure et le retour du réseau (changement de `g
 | `cmd` | `id`, `device`, `on`, `hold_s` : commande manuelle, respectée par les règles pendant `hold_s` secondes | `ack` |
 | `rules` | `version`, `body` (règle standard + règles du client, voir `cloud/src/lib/rules.ts`), `devices` : `[{id, priority, surplus}]` | `rules_applied` |
 | `permit_join` | `id`, `seconds` : ouvre l'appairage Zigbee | `ack` |
+| `vbat_cal` | `id`, `mv` : tension de la batterie lue au multimètre ; le boîtier appelle `vbat_calibrate(mv)` | `ack` |
 | `pong` | | |
 | `error` | `code` : message refusé | |
 
@@ -60,5 +61,8 @@ Le boîtier garde les règles en flash : elles continuent de tourner sans intern
 
 `body.standard` reprend `rules_config_t` (`firmware/components/rules/include/rules.h`) :
 `shed_soc["1".."4"]` → `shed_soc[1..4]`, `hysteresis`, `restore_stagger_s` × 1000 → `restore_stagger_ms`,
-`surplus_soc`, `surplus_w`. Les règles du client (`body.custom`, QUAND + SI + ALORS) demandent un moteur
+`surplus_soc`, `surplus_w`, `soc_source` (`auto`/`inverter`/`voltage` → `SOC_SOURCE_*`),
+`voltage_curve[{v, soc}]` (V × 1000 → `vcurve[{mv, soc}]`, 2 à 12 points). La tension mesurée arrive dans
+`rules_energy_t.battery_mv` (`vbat_latest_mv()`), le pourcentage du convertisseur dans `soc` (`soc_unknown`
+si le profil Felicity n'a pas de registre SOC). Les règles du client (`body.custom`, QUAND + SI + ALORS) demandent un moteur
 complémentaire dans le firmware : à faire dans le composant `cloud_link` (étape suivante).
