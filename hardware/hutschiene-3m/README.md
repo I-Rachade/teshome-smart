@@ -15,3 +15,16 @@ Fichiers : `boitier-din-decoupes.step/.stl` (boîtier avec découpes), `assembla
 Script : `hardware/scripts/hutschiene3m.py`. Le contrôle d'encombrement passe sans alerte.
 
 À confirmer : profil intérieur du boîtier (parois, gradin, hauteur de façade) sur un échantillon 3 modules.
+
+## Rendus réalistes
+
+`realiste-facade.png`, `realiste-dessous.png`, `realiste-ouvert.png`, `realiste-eclate.png` sont faits avec Blender (Cycles) :
+
+    pip install --target /tmp/bpylib bpy
+    python3 hardware/scripts/rendu3m_geometrie.py /tmp/rendu3m
+    BPY_LIB=/tmp/bpylib python3 hardware/scripts/rendu3m_blender.py /tmp/rendu3m hardware/hutschiene-3m
+
+Ce que ces images montrent fidèlement : les dimensions, la position des connecteurs, des deux cartes et des gros composants.
+Ce qui est illustratif : la forme exacte du boîtier (arrondis, ouïes, clip), l'étiquette de façade, et les petits
+composants passifs, placés au hasard pour donner la densité de la carte. Les deux cartes sont reliées par trois
+entretoises nylon M2 et une nappe FFC. La carte A est à 9 mm du dos pour laisser la place au logement du rail.

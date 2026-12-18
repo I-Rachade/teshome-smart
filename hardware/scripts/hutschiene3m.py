@@ -26,10 +26,11 @@ BOX = {
     "wall": 2.0,                       # supposé
     "base_d": 34.0,                    # supposé
     "front_h": 45.0,                   # face avant normalisée 45 mm
+    "rail_d": 5.0,                     # profondeur du logement du rail au dos (supposé)
 }
 PCB_T = 1.6
-MAIN = {"x": 3.0, "y": 3.0, "w": 47.0, "h": 84.0, "z": 4.0}       # carte A
-FRONT = {"w": 47.0, "h": 40.0, "z": 40.0}                          # carte B, centrée en Y
+MAIN = {"x": 3.0, "y": 3.0, "w": 47.0, "h": 84.0, "z": 9.0}       # carte A
+FRONT = {"w": 47.0, "h": 40.0, "z": 44.0}                          # carte B, centrée en Y
 
 MAIN_PARTS = [
     ("RJ45 LAN", "conn", 0.5, -4, 16, 21, 13.5),
@@ -51,7 +52,7 @@ FRONT_PARTS = [
     ("Voyant RGB", "ci", 23, 18, 3, 3, 1),
     ("Bouton appairage", "ci", 21.5, 4, 6, 6, 9),
     ("Bouton reset", "ci", 33, 5, 4, 3, 9),
-    ("USB-C vertical", "conn", 4, 3, 9, 4, 8),
+    ("USB-C vertical (hauteur 10 mm)", "conn", 4, 3, 9, 4, 10),
     ("Connecteur FFC 16 voies", "conn", 17, 25, 14, 5, 2.5),
 ]
 
@@ -67,7 +68,9 @@ def make_case():
     inner = box(t, t, t, W - 2 * t, H - 2 * t, bd - t + 0.01) + \
         box(t, y0 + t, bd - 0.5, W - 2 * t, fh - 2 * t, D - bd - t + 0.5)
     case = outer - inner
-    case -= box(-1, (H - 35) / 2, -0.01, W + 2, 35, 1.0)
+    r = BOX["rail_d"]
+    case += box(t, (H - 35) / 2 - t, t - 0.01, W - 2 * t, 35 + 2 * t, r)      # fond surélevé derrière le rail
+    case -= box(-1, (H - 35) / 2, -0.01, W + 2, 35, r)
     return case
 
 
@@ -118,7 +121,7 @@ def cutouts(case):
             cuts.append(box(fx + x - 0.1, fy + y - 0.1, BOX["D"] - t - 1, 3.2, 3.2, t + 2))
         elif name == "Bouton appairage":
             cuts.append(box(fx + x + 0.5, fy + y + 0.5, BOX["D"] - t - 1, 5, 5, t + 2))
-        elif name == "USB-C vertical":
+        elif name.startswith("USB-C vertical"):
             cuts.append(box(fx + x, fy + y + 0.3, BOX["D"] - t - 1, 9, 3.4, t + 2))
         elif name == "Bouton reset":
             cuts.append(box(fx + x + 1.2, fy + y + 0.7, BOX["D"] - t - 1, 1.6, 1.6, t + 2))
