@@ -43,7 +43,7 @@ SHEETS = [
     {
         "name": "Alimentation 10–60 V DC → 5 V → 3,3 V, mesure de la tension batterie",
         "blocks": [
-            B("J1", "Bornier 2 pts 5,08 mm|Entrée batterie 10–60 V", [], [("1 +", "VIN_RAW"), ("2 −", "GND")]),
+            B("J1", "Bornier débrochable 2 pts 3,5 mm|Entrée batterie 10–60 V", [], [("1 +", "VIN_RAW"), ("2 −", "GND")]),
             B("Q1", "P-MOSFET 100 V (Si7489DP)|Anti-inversion de polarité", [("D", "VIN_F")],
               [("S", "VIN"), ("G", "Q1_G")]),
             B("U1", "LM5164 (TI)|Abaisseur 6–100 V, 1 A → 5 V",
@@ -109,7 +109,8 @@ SHEETS = [
                ("IO13", "ETH_MISO"), ("IO14", "ETH_RST"), ("IO21", "RTC_INT"), ("IO38", "LED_R"),
                ("IO47", "LED_G"), ("IO48", "LED_B"), ("IO39", "BUZZER"), ("IO40", "I2C_SDA"),
                ("IO41", "I2C_SCL"), ("IO43 (U0TXD)", "RS232_TX"), ("IO44 (U0RXD)", "RS232_RX"),
-               ("IO2", "SPARE_IO2")], w=230),
+               ("IO8", "CAN_TX"), ("IO16", "CAN_RX"), ("IO42", "LED_SECT_V"), ("IO35", "LED_SECT_R"),
+               ("IO36", "SECTEUR_IN"), ("IO2", "SPARE_IO2")], w=230),
             B("U4", "ESP32-H2-MINI-1|Coprocesseur Zigbee (RCP)",
               [("3V3", "+3V3"), ("EN", "H2_EN"), ("IO9 (BOOT)", "H2_BOOT"), ("GND", "GND")],
               [("TXD0", "H2_TX"), ("RXD0", "H2_RX")]),
@@ -129,6 +130,8 @@ SHEETS = [
             "mettre à jour son firmware (principe de la carte ESP Thread Border Router d'Espressif).",
             "Console et programmation par l'USB natif du S3 (IO19/IO20) : l'UART0 sert au RS232.",
             "IO3, IO45, IO46 (broches de démarrage) laissées libres.",
+            "IO35 et IO36 sont libres sur le module N8R2 (PSRAM quadruple) ; ils ne le sont pas sur les modules "
+            "à PSRAM octale (R8).",
             "Antennes des deux modules au bord de la carte, sans cuivre ni composant dessous ni devant.",
         ],
     },
@@ -182,18 +185,16 @@ SHEETS = [
               [("A", "COM_A"), ("B", "COM_B"), ("VISOOUT", "VISO"), ("VISOIN", "VISO"), ("GND2", "GND_ISO")],
               w=260),
             B("D5", "SM712|Protection RS485", [("1", "COM_A"), ("2", "COM_B")], [("3", "GND_ISO")]),
-            B("JP2", "Barrette 2×5 + 3 cavaliers|Broches 3-4 ou 5-6, terminaison",
-              [("1", "COM_A"), ("3", "COM_A"), ("5", "COM_B"), ("7", "COM_B"), ("9 (terminaison)", "TERM")],
-              [("2", "A_P34"), ("4", "A_P56"), ("6", "B_P34"), ("8", "B_P56"), ("10", "COM_B")]),
-            B("J3", "RJ45 « FELICITY 485 »|Câble droit vers le port COM",
-              [("3", "A_P34"), ("4", "B_P34"), ("5", "A_P56"), ("6", "B_P56"), ("8 (à confirmer)", "GND_ISO")]),
+            B("JP2", "Cavalier à souder|Terminaison 120 Ω, ouvert par défaut", [("1", "TERM")], [("2", "COM_B")]),
+            B("J3", "Bornier débrochable 10 pts 3,5 mm|Convertisseur, CAN, shunt",
+              [("1 A", "COM_A"), ("2 B", "COM_B"), ("3 TX", "COM232_TX"), ("4 RX", "COM232_RX"), ("5 G", "GND")],
+              [("6 H", "CAN_H"), ("7 L", "CAN_L"), ("8 G", "GND_CAN"), ("9 S+", "SHUNT_P_IN"),
+               ("10 S−", "SHUNT_N_IN")], w=250),
             B("U7", "MAX3232E|RS232 3,3 V",
               [("T1IN", "RS232_TX"), ("R1OUT", "RS232_RX"), ("VCC", "+3V3"), ("GND", "GND"),
                ("C1+", "C1P"), ("C1−", "C1N")],
               [("T1OUT", "COM232_TX"), ("R1IN", "COM232_RX"), ("C2+", "C2P"), ("C2−", "C2N"), ("V+", "VPOS"),
                ("V−", "VNEG")]),
-            B("J4", "RJ45 « FELICITY 232 »|Brochage à relever",
-              [("TX ?", "COM232_TX"), ("RX ?", "COM232_RX"), ("GND ?", "GND")]),
         ],
         "passives": [
             P("R18", "120 Ω", "COM_A", "TERM", "fin de ligne"),
@@ -209,17 +210,22 @@ SHEETS = [
         ],
         "notes": [
             "Isolation RS485 : protège le boîtier et la box internet des écarts de masse avec le convertisseur.",
-            "T-REX : A/B sur les broches 3-4 du RJ45 (parfois 5-6) d'après l'intégration ha_felicity. "
-            "Vérifier le manuel de chaque modèle avant de router.",
+            "Version rail DIN : un seul bornier 10 points (J3) remplace les deux prises RJ45 et porte aussi le CAN "
+            "et le shunt : trois embases séparées ne tiennent pas sur les 65 mm de la carte. La batterie garde sa "
+            "propre fiche (J1). A et B sont isolés ; TX, RX et G (masse du RS232) ne le sont pas. L'isolement "
+            "entre deux bornes voisines est celui du bornier (fonctionnel, pas de sécurité).",
+            "Côté convertisseur, A/B sont sur les broches 3-4 de son RJ45 (parfois 5-6) d'après l'intégration "
+            "ha_felicity : le câble est à faire selon le manuel de chaque modèle.",
+            "JP2 soudé = résistance de fin de ligne 120 Ω en service.",
             "Ne pas brancher le boîtier sur la batterie si le convertisseur la lit déjà : un seul maître RS485.",
         ],
     },
     {
         "name": "USB-C, horloge, bouton, LED, buzzer",
         "blocks": [
-            B("J5", "USB-C 16 broches (UFP)|Atelier et mise à jour",
+            B("J5", "USB-C vertical 16 broches (UFP)|Façade : atelier et mise à jour",
               [("VBUS", "VBUS_USB"), ("D+", "USB_D+"), ("D−", "USB_D−"), ("CC1", "CC1"), ("CC2", "CC2"),
-               ("GND", "GND"), ("Blindage", "GND_CHASSIS")]),
+               ("GND", "GND"), ("Blindage", "GND")]),
             B("U8", "USBLC6-2SC6|Protection ESD USB",
               [("I/O1", "USB_D+"), ("I/O2", "USB_D−")], [("VBUS", "VBUS_USB"), ("GND", "GND")]),
             B("U9", "PCF85063AT (NXP), SO-8|Horloge I2C",
@@ -228,6 +234,8 @@ SHEETS = [
             B("D7", "BAT54C|OU de diodes pile / 3,3 V", [("A1", "+3V3"), ("A2", "VBAT")], [("K", "VRTC")]),
             B("D6", "LED RGB anode commune|Voyant d'état (conduit de lumière)",
               [("A", "+3V3")], [("R", "LED_RK"), ("G", "LED_GK"), ("B", "LED_BK")]),
+            B("D13", "LED RGB anode commune (même pièce que D6)|Voyant secteur : vert et rouge câblés",
+              [("A", "+3V3")], [("R", "LED_SR_K"), ("G", "LED_SV_K")]),
             B("Q2", "2N7002|Commande du buzzer", [("G", "BUZZER")], [("D", "BUZ_N"), ("S", "GND")]),
         ],
         "passives": [
@@ -246,6 +254,8 @@ SHEETS = [
             P("R27", "1 kΩ", "LED_R", "LED_RK"),
             P("R28", "1 kΩ", "LED_G", "LED_GK"),
             P("R29", "1 kΩ", "LED_B", "LED_BK"),
+            P("R37", "1 kΩ", "LED_SECT_V", "LED_SV_K"),
+            P("R38", "1 kΩ", "LED_SECT_R", "LED_SR_K"),
             P("BZ1", "Buzzer magnétique 3 V", "+3V3", "BUZ_N"),
             P("D8", "1N4148W", "BUZ_N", "+3V3", "roue libre, cathode sur +3V3"),
             P("R30", "10 kΩ", "BUZZER", "GND"),
@@ -254,9 +264,109 @@ SHEETS = [
             "Bouton : appui court = appairage Zigbee ; 10 s au démarrage = retour usine.",
             "Voyant : vert = tout va bien, orange = coupure réseau, rouge = convertisseur non lu, bleu = appairage.",
             "L'horloge garde l'heure sans internet ni courant : les règles horaires restent justes.",
+            "Voyant secteur : vert = secteur présent, rouge = coupure, éteint = état inconnu (ni entrée secteur "
+            "câblée, ni convertisseur qui communique).",
+        ],
+    },
+    {
+        "name": "Batterie : shunt et port CAN isolé. Détection du secteur 230 V",
+        "blocks": [
+            B("U11", "INA228 (TI)|Courant et charge (Ah), I2C 0x40",
+              [("IN+", "SHUNT_P"), ("IN−", "SHUNT_N"), ("VBUS", "VBUS_SENSE"), ("A0", "GND"), ("A1", "GND")],
+              [("VS", "+3V3"), ("GND", "GND"), ("SDA", "I2C_SDA"), ("SCL", "I2C_SCL")]),
+            B("U12", "ISOW1044 (TI)|CAN isolé, alimentation intégrée",
+              [("9 VDD", "+5V"), ("1 VIO", "+3V3"), ("3 TXD", "CAN_TX"), ("5 RXD", "CAN_RX"), ("4 STB", "GND"),
+               ("2 IN", "GND"), ("8 EN/FLT", "CAN_EN"), ("6 GNDIO", "GND"), ("10 GND1", "GND")],
+              [("19 CANH", "CAN_H"), ("18 CANL", "CAN_L"), ("12 VISOOUT", "CAN_VOUT"), ("13 VSIN", "CAN_VOUT"),
+               ("20 VISOIN", "CAN_VISO"), ("11 GND2", "CAN_G2"), ("15-17 GISOIN", "GND_CAN")], w=250),
+            B("D12", "NUP2105L|Protection du bus CAN", [("1", "CAN_H"), ("2", "CAN_L")], [("3", "GND_CAN")]),
+            B("JP3", "Cavalier à souder|Terminaison 120 Ω, ouvert par défaut", [("1", "CAN_H")],
+              [("2", "CAN_TERM")]),
+            B("J8", "Bornier débrochable 2 pts 5,08 mm, 300 V|Secteur public 230 V~, détection seulement", [],
+              [("1 L", "AC_L_IN"), ("2 N", "AC_N")]),
+            B("U13", "LTV-814S|Optocoupleur à entrée alternative, 5 kV",
+              [("AC1", "AC_OPTO"), ("AC2", "AC_N")], [("C", "SECTEUR_IN"), ("E", "GND")]),
+        ],
+        "passives": [
+            P("F2", "PTC 60 V 0,1 A", "SHUNT_P_IN", "SHUNT_P", "protège d'une erreur de câblage"),
+            P("F3", "PTC 60 V 0,1 A", "SHUNT_N_IN", "SHUNT_N"),
+            P("D10", "Diode 1 A SOD-123FL (S1MFL)", "SHUNT_P", "SHUNT_N", "tête-bêche avec D11 : limite à ±1 V"),
+            P("D11", "Diode 1 A SOD-123FL (S1MFL)", "SHUNT_N", "SHUNT_P"),
+            P("C29", "100 nF", "SHUNT_P", "SHUNT_N", "filtre, au plus près de U11"),
+            P("R35", "1 kΩ", "VIN", "VBUS_SENSE", "mesure de contrôle, calcul de l'énergie"),
+            P("C30", "100 nF", "+3V3", "GND", "découplage U11"),
+            P("C31", "10 µF + 10 nF", "+5V", "GND", "VDD de U12 : 10 nF à moins de 1 mm de la broche (fiche TI)"),
+            P("C32", "100 nF", "+3V3", "GND", "VIO de U12"),
+            P("C33", "10 µF + 10 nF", "CAN_VOUT", "CAN_G2", "sortie du convertisseur isolé de U12"),
+            P("C35", "100 nF", "CAN_VISO", "GND_CAN", "VISOIN de U12"),
+            P("FB2", "Ferrite 330 Ω 0402 (BLM15EX331)", "CAN_VOUT", "CAN_VISO", "recommandée par TI"),
+            P("FB3", "Ferrite 330 Ω 0402 (BLM15EX331)", "CAN_G2", "GND_CAN", "recommandée par TI"),
+            P("R43", "10 kΩ", "+3V3", "CAN_EN", "convertisseur de U12 en service"),
+            P("R36", "120 Ω 0,25 W", "CAN_TERM", "CAN_L", "en service si JP3 est soudé"),
+            P("F4", "Résistance fusible 10 Ω 1 W", "AC_L_IN", "AC_L", "ZONE 230 V"),
+            P("RV1", "Varistance 275 V~ (07D431K)", "AC_L", "AC_N", "ZONE 230 V : surtensions du réseau"),
+            P("R39", "68 kΩ 1206, 200 V", "AC_L", "AC_R1", "ZONE 230 V"),
+            P("R40", "68 kΩ 1206, 200 V", "AC_R1", "AC_R2", "ZONE 230 V"),
+            P("R42", "68 kΩ 1206, 200 V", "AC_R2", "AC_OPTO", "ZONE 230 V : 1,1 mA sous 230 V"),
+            P("R41", "47 kΩ", "+3V3", "SECTEUR_IN"),
+            P("C34", "100 nF", "SECTEUR_IN", "GND", "lisse les impulsions à 100 Hz"),
+        ],
+        "notes": [
+            "Shunt : posé sur le câble négatif de la batterie, relié aux bornes S+ et S− de J3 par deux fils fins torsadés. Calibre "
+            "±163,84 mV, 312,5 nV par pas : un shunt 75 mV garde de la marge pour les pointes de courant.",
+            "U11 additionne le courant en continu dans son registre CHARGE : rien n'est perdu entre deux lectures. "
+            "Décalage maximal 1 µV, soit 1,3 mA avec un shunt 100 A / 75 mV (fiche TI).",
+            "Le − d'alimentation du boîtier se prend du côté installation du shunt : sa consommation est comptée "
+            "et les entrées restent entre −0,3 V et +85 V de mode commun.",
+            "Erreur de câblage : si une borne du shunt touche le + de la batterie, D10/D11 limitent la tension entre "
+            "IN+ et IN− (maximum ±40 V pour U11) et F2/F3 coupent le courant. À valider au banc, avec l'erreur "
+            "ajoutée par les diodes (visée : moins de 2 µV).",
+            "CAN : contrôleur TWAI intégré au S3 sur IO8 et IO16. Écoute seule par défaut, pour ne pas perturber "
+            "le dialogue entre la batterie et le convertisseur. JP3 reste ouvert quand le boîtier est branché en "
+            "dérivation sur un bus déjà terminé à ses deux bouts.",
+            "Détection du secteur : phase et neutre du réseau public, pris avant le convertisseur, sur J8. Le "
+            "courant (1,1 mA) traverse la LED de U13 ; SECTEUR_IN passe à 0 cent fois par seconde tant que le "
+            "secteur est là. Le programme déclare la coupure quand il n'y a plus d'impulsion depuis 40 ms. "
+            "Présence détectée à partir d'environ 90 V. Consommation : 0,26 W.",
+            "ZONE 230 V (J8, F4, RV1, R39, R40, R42, entrée de U13) : isolation renforcée. Au moins 8 mm entre "
+            "tout cuivre de cette zone et le reste de la carte, fente fraisée sous U13, aucun plan de masse "
+            "dessous, marquage sur la carte. Seule la sortie de U13 est du côté basse tension.",
+            "Cette zone touche à la sécurité des personnes : distances, matériaux et essai d'isolement (3 kV) "
+            "sont à faire valider par un électronicien avant tout branchement sur le secteur.",
+            "U12 : brochage et composants d'après la fiche TI (IN à la masse, OUT libre, EN/FLT tiré à VIO, deux "
+            "ferrites entre la sortie du convertisseur isolé et l'alimentation du bus). Il consomme jusqu'à 211 mA "
+            "sur le 5 V quand le bus est dominant.",
+            "U12 : bus protégé jusqu'à ±58 V, mode commun ±12 V (fiche TI). Référence à confirmer à la "
+            "nomenclature selon le stock ; toute puce CAN isolée à alimentation intégrée convient.",
         ],
     },
 ]
+
+# Nappe entre les deux cartes : réseau de chaque conducteur, du n° 1 au n° 30.
+FFC = ['GND', '+3V3', '+3V3', '+3V3', 'GND', '+5V', '+5V', 'GND', 'ETH_SCLK', 'GND', 'ETH_MOSI', 'ETH_MISO', 'ETH_CS', 'ETH_INT', 'ETH_RST', 'GND', 'I2C_SDA', 'I2C_SCL', 'RTC_INT', 'RS485_TX', 'RS485_RX', 'RS485_DE', 'RS232_TX', 'RS232_RX', 'CAN_TX', 'CAN_RX', 'SECTEUR_IN', 'BUZZER', 'VIN_SENSE', 'GND']
+
+CARTE_B = ("U3", "U4", "J5", "U8", "D6", "D13", "SW1", "SW2", "J10", "R10", "C7", "R11", "C8", "R12", "C9", "C10",
+           "TP1", "R21", "R22", "R26", "C23", "R27", "R28", "R29", "R37", "R38", "D4")
+
+SHEETS.append({
+    "name": "Version rail DIN : deux cartes reliées par une nappe 30 voies",
+    "blocks": [
+        B("J9", "FFC 30 voies, pas 0,5 mm (FH12-30S)|Carte A, face du dessus",
+          [(str(i + 1), n) for i, n in enumerate(FFC[:15])], [(str(i + 16), n) for i, n in enumerate(FFC[15:])]),
+        B("J10", "FFC 30 voies, pas 0,5 mm (FH12-30S)|Carte B, face du dessous",
+          [(str(i + 1), n) for i, n in enumerate(FFC[:15])], [(str(i + 16), n) for i, n in enumerate(FFC[15:])]),
+    ],
+    "passives": [],
+    "notes": [
+        "Carte B (derrière la façade) : " + ", ".join(CARTE_B) + ". Tout le reste est sur la carte A.",
+        "Les numéros sont ceux des conducteurs de la nappe. Le connecteur de la carte B est soudé dessous : "
+        "carte_din.py attribue ses pastilles d'après leur position, pour une nappe à contacts du même côté "
+        "(type A) pliée en C. À vérifier au montage du premier prototype, avant la mise sous tension.",
+        "Alimentation : 3 conducteurs pour le 3,3 V, 2 pour le 5 V (venant de l'USB-C), 6 pour la masse. "
+        "0,5 A par conducteur au maximum.",
+        "Le blindage de l'USB-C est relié à la masse de la carte B. GND_CHASSIS ne concerne que le RJ45 (carte A).",
+    ],
+})
 
 PIN = 22
 STUB = 26

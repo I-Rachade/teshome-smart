@@ -3,7 +3,8 @@ TES-HOME Hub rév. 0.3 « rail DIN 3 modules » : toutes les fonctions dans un b
 
 Deux cartes empilées :
   - carte A « puissance et bus » (47 × 84 mm) contre le fond : alimentation 10-60 V, Ethernet W5500 + RJ45,
-    RS485 isolé, RS232, horloge + pile, buzzer, borniers débrochables au pas de 3,5 mm sur la face du bas ;
+    RS485 isolé, RS232, horloge + pile, buzzer, borniers débrochables au pas de 3,5 mm sur la face du bas,
+    bus CAN isolé et entrée shunt (mesure du courant batterie) sur la face du haut ;
   - carte B « radio et façade » (47 × 40 mm) sous la face avant : ESP32-S3, ESP32-H2, voyant, boutons,
     USB-C vertical. Les antennes sont loin du rail métallique, ce qui aide la portée WiFi et Zigbee.
   Les deux cartes sont reliées par une nappe FFC 16 voies.
@@ -45,6 +46,11 @@ MAIN_PARTS = [
     ("Pile CR1220", "ci", 31, 60, 13, 13, 4),
     ("Buzzer", "ci", 5, 64, 9, 9, 5),
     ("Connecteur FFC 16 voies", "conn", 17, 50, 14, 5, 2.5),
+    # face du haut : bus CAN de la batterie et shunt de mesure du courant
+    ("Bornier CAN H/L/GND (3 pts 3,5 mm)", "bornier", 16, 76, 10.5, 8, 9),
+    ("Bornier shunt S+/S− (2 pts 3,5 mm)", "bornier", 28.5, 76, 7.0, 8, 9),
+    ("ISOW1044 (CAN isolé)", "ci", 16, 62.5, 12.8, 10.3, 2.65),
+    ("INA228 (courant batterie)", "ci", 37.5, 77, 3.0, 3.0, 1.1),
 ]
 FRONT_PARTS = [
     ("ESP32-S3-WROOM-1", "module", 1, 14.5, 18, 25.5, 3.1),
@@ -109,6 +115,9 @@ def cutouts(case):
             zz = mz + (h * 0.15 if name.startswith("Bornier") else 0)
             hh = h * 0.6 if name.startswith("Bornier") else h
             cuts.append(box(mx + x - 0.4, -1, zz - 0.4, w + 0.8, t + 2, hh + 0.8))
+        if y + d > MAIN["h"] - 0.5 and name.startswith("Bornier"):
+            # face du haut (y = H) : entrée des fils du shunt et du CAN
+            cuts.append(box(mx + x - 0.4, BOX["H"] - t - 1, mz + h * 0.15 - 0.4, w + 0.8, t + 2, h * 0.6 + 0.8))
         if name.startswith("Bornier"):
             # trous de tournevis dans l'épaulement avant, au-dessus des vis
             n = round(w / 3.5)

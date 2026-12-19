@@ -1,16 +1,23 @@
 """
-Rendu réaliste (Blender Cycles) du TES-HOME Hub rail DIN 3 modules à partir des STL de rendu3m_geometrie.py.
+Rendu réaliste (Blender Cycles) du TES-HOME Hub rail DIN 4 modules à partir des STL de rendu_din_geometrie.py.
 
 Usage :
   pip install --target /tmp/bpylib bpy
-  python3 hardware/scripts/rendu3m_geometrie.py /tmp/rendu3m
-  BPY_LIB=/tmp/bpylib python3 hardware/scripts/rendu3m_blender.py /tmp/rendu3m hardware/hutschiene-3m [vues] [--brouillon]
-Vues : facade, dessous, ouvert, eclate (toutes par défaut).
+  python3 hardware/scripts/rendu_din_geometrie.py /tmp/rendu_din
+  python3 hardware/scripts/rendu_din_geometrie.py /tmp/rendu_din_net --sans-passifs
+  BPY_LIB=/tmp/bpylib python3 hardware/scripts/rendu_din_blender.py /tmp/rendu_din hardware/hutschiene-4m [vues] [--brouillon]
+  BPY_LIB=/tmp/bpylib python3 hardware/scripts/rendu_din_blender.py /tmp/rendu_din_net /tmp/apercu carteA carteB
+Vues : facade, dessous, dessus, ouvert, eclate (par défaut), et carteA, carteB (vues de dessus sans perspective,
+avec un fichier .json qui donne l'échelle, pour apercu_cartes.py).
 """
 import glob
+import json
 import math
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hutschiene4m as H  # noqa: E402
 
 sys.path.insert(0, os.environ.get("BPY_LIB", "/tmp/bpylib"))
 import bpy  # noqa: E402
@@ -18,6 +25,7 @@ from mathutils import Vector  # noqa: E402
 from PIL import Image  # noqa: E402
 
 S = 0.001  # mm → m
+CX = H.BOX["W"] / 2 * S  # milieu du boîtier en X
 ECLATE_B, ECLATE_CAPOT = 30.0, 98.0
 
 MATS = {
@@ -45,6 +53,10 @@ MATS = {
     "mlcc": dict(c=(0.50, 0.36, 0.23), r=0.45, bevel=0.0001),
     "resistance": dict(c=(0.025, 0.025, 0.025), r=0.45, bevel=0.0001),
     "bornier_vert": dict(c=(0.05, 0.36, 0.09), r=0.36),
+    "bornier_gris": dict(c=(0.36, 0.38, 0.40), r=0.40),
+    "varistance": dict(c=(0.05, 0.22, 0.62), r=0.35),
+    "resistance_fusible": dict(c=(0.55, 0.60, 0.58), r=0.45),
+    "impression_rouge": dict(c=(0.78, 0.05, 0.04), r=0.5, bevel=0),
     "connecteur_beige": dict(c=(0.78, 0.72, 0.58), r=0.5),
     "nappe": dict(c=(0.86, 0.86, 0.84), r=0.4, bevel=0),
     "nappe_bleu": dict(c=(0.04, 0.18, 0.55), r=0.4, bevel=0),
@@ -220,8 +232,8 @@ def scene_mur(src, out, name, cam_off, lens, q, exposure=0.0):
     gs = load_groups(src, {"base", "cover", "carteA", "carteB", "nappe0", "rail"})
     for e in gs.values():
         e.rotation_euler = (math.radians(90), 0, 0)     # (X, Y, Z) CAO → (X, −Z, Y)
-    plane("mur", (0.0265, 0.0027, 0.045), (math.radians(90), 0, 0), 4.0, "mur")
-    c = Vector((0.0265, -0.027, 0.043))
+    plane("mur", (CX, 0.0027, 0.045), (math.radians(90), 0, 0), 4.0, "mur")
+    c = Vector((CX, -0.027, 0.043))
     camera(c + Vector(cam_off), c, lens)
     world(0.22, rot=math.radians(40))
     area("cle", c + Vector((-0.35, -0.55, 0.45)), c, (0.45, 0.45), 4.5)
@@ -237,7 +249,7 @@ def scene_table(src, out, name, groups, shifts, cam_off, target, lens, q, exposu
     gs = load_groups(src, set(groups))
     for g, dz in shifts.items():
         gs[g].location = (0, 0, dz * S)
-    plane("sol", (0.0265, 0.045, -0.00005), (0, 0, 0), 6.0, None, catcher=True)
+    plane("sol", (CX, 0.045, -0.00005), (0, 0, 0), 6.0, None, catcher=True)
     c = Vector(target)
     camera(c + Vector(cam_off), c, lens)
     world(0.28, rot=math.radians(200))
@@ -247,25 +259,63 @@ def scene_table(src, out, name, groups, shifts, cam_off, target, lens, q, exposu
     finish(sc, out, name, True, exposure)
 
 
+def scene_carte(src, out, name, group, cadre, z_top, ppm):
+    """Vue de dessus sans perspective d'une carte seule, fond transparent. cadre = (x0, y0, x1, y1) en mm."""
+    x0, y0, x1, y1 = cadre
+    w, h = x1 - x0, y1 - y0
+    sc = setup((round(w * ppm), round(h * ppm)), 64, True)
+    load_groups(src, {group})
+    cam = bpy.data.cameras.new("cam")
+    cam.type = "ORTHO"
+    cam.ortho_scale = max(w, h) * S
+    cam.clip_start, cam.clip_end = 0.01, 5
+    ob = bpy.data.objects.new("cam", cam)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = ((x0 + x1) / 2 * S, (y0 + y1) / 2 * S, z_top * S + 0.5)
+    bpy.context.scene.camera = ob
+    c = Vector(((x0 + x1) / 2 * S, (y0 + y1) / 2 * S, z_top * S))
+    world(0.55, rot=math.radians(200))
+    area("cle", c + Vector((-0.25, 0.30, 0.60)), c, (0.6, 0.6), 5.0)
+    area("appoint", c + Vector((0.30, -0.25, 0.50)), c, (0.6, 0.6), 2.0)
+    path = os.path.join(out, name + ".png")
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    with open(os.path.join(out, name + ".json"), "w") as f:
+        json.dump({"x0": x0, "y0": y0, "x1": x1, "y1": y1, "ppm": ppm}, f)
+    print("rendu :", path)
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    src, out, views = args[0], args[1], args[2:] or ["facade", "dessous", "ouvert", "eclate"]
+    src, out, views = args[0], args[1], args[2:] or ["facade", "dessous", "dessus", "ouvert", "eclate"]
     draft = "--brouillon" in sys.argv
     q = dict(res_l=(800, 600), res_p=(600, 800), samples=24) if draft else \
         dict(res_l=(1600, 1200), res_p=(1200, 1600), samples=96)
     os.makedirs(out, exist_ok=True)
     pre = "brouillon-" if draft else "realiste-"
     if "facade" in views:
-        scene_mur(src, out, pre + "facade", (-0.15, -0.33, 0.07), 75, q)
+        scene_mur(src, out, pre + "facade", (-0.17, -0.37, 0.08), 75, q)
     if "dessous" in views:
-        scene_mur(src, out, pre + "dessous", (0.15, -0.27, -0.17), 70, q)
+        scene_mur(src, out, pre + "dessous", (0.17, -0.30, -0.19), 70, q)
+    if "dessus" in views:
+        scene_mur(src, out, pre + "dessus", (-0.17, -0.30, 0.20), 70, q)
     if "ouvert" in views:
         scene_table(src, out, pre + "ouvert", ["base", "carteA", "carteB", "nappe0"], {},
-                    (0.15, -0.23, 0.19), (0.0265, 0.040, 0.024), 75, q)
+                    (0.17, -0.26, 0.21), (CX, 0.040, 0.024), 75, q)
     if "eclate" in views:
         scene_table(src, out, pre + "eclate", ["base", "carteA", "carteB", "nappe1", "cover"],
                     {"carteB": ECLATE_B, "cover": ECLATE_CAPOT},
-                    (0.33, -0.43, 0.30), (0.0265, 0.040, 0.076), 75, q, portrait=True)
+                    (0.36, -0.47, 0.33), (CX, 0.040, 0.076), 85, q, portrait=True)
+    ppm = 8 if draft else 22
+    if "carteA" in views:
+        m = H.MAIN
+        scene_carte(src, out, "carteA", "carteA", (m["x"] - 3, m["y"] - 9, m["x"] + m["w"] + 3, m["y"] + m["h"] + 3),
+                    m["z"] + 14, ppm)
+    if "carteB" in views:
+        fx, fy = H.front_origin()
+        f = H.FRONT
+        scene_carte(src, out, "carteB", "carteB", (fx - 3, fy - 3, fx + f["w"] + 3, fy + f["h"] + 3),
+                    f["z"] + 14, ppm)
 
 
 if __name__ == "__main__":
