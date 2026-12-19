@@ -29,10 +29,27 @@ typedef enum {
 typedef struct {
     bool valid;        /* false si la dernière lecture Modbus a échoué */
     bool grid_present; /* réseau présent */
-    uint8_t soc;       /* batterie, 0 à 100 % */
+    uint8_t soc;       /* batterie, 0 à 100 %, lu dans le convertisseur */
+    bool soc_unknown;  /* le convertisseur ne donne pas le SOC (soc ne veut rien dire) */
+    uint32_t battery_mv; /* tension de la batterie mesurée par le boîtier (entrée 10 à 60 V), 0 = pas de mesure */
     int32_t pv_w;      /* production solaire */
     int32_t load_w;    /* consommation de la maison */
 } rules_energy_t;
+
+/* D'où vient le pourcentage de batterie utilisé par les règles. */
+typedef enum {
+    SOC_SOURCE_AUTO = 0,     /* SOC du convertisseur ; tension de la batterie s'il ne le donne pas */
+    SOC_SOURCE_INVERTER = 1, /* SOC du convertisseur seulement */
+    SOC_SOURCE_VOLTAGE = 2,  /* tension de la batterie seulement, avec la courbe de la maison */
+} rules_soc_source_t;
+
+/* Un point de la courbe tension -> pourcentage (tension au repos, réglée pour chaque batterie). */
+typedef struct {
+    uint16_t mv;
+    uint8_t soc;
+} rules_vpoint_t;
+
+#define RULES_VCURVE_MAX 12
 
 typedef struct {
     uint16_t id;
@@ -52,6 +69,9 @@ typedef struct {
     uint32_t restore_stagger_ms; /* délai entre deux rallumages au retour du réseau */
     uint8_t surplus_soc;         /* SOC minimum pour la règle surplus */
     int32_t surplus_w;           /* surplus PV minimum (pv - conso) pour allumer une charge */
+    rules_soc_source_t soc_source;
+    uint8_t n_vcurve;                        /* nombre de points de la courbe, 2 au moins pour l'utiliser */
+    rules_vpoint_t vcurve[RULES_VCURVE_MAX]; /* tensions et pourcentages croissants */
 } rules_config_t;
 
 typedef enum { ACTION_OFF = 0, ACTION_ON = 1 } rules_action_kind_t;
@@ -83,6 +103,13 @@ typedef struct {
 rules_config_t rules_default_config(void);
 
 void rules_init(rules_engine_t *eng, const rules_config_t *cfg);
+
+/* Pourcentage de batterie d'après la tension (interpolation entre les points de la courbe, borné 0 à 100).
+ * Renvoie -1 si la courbe est inutilisable ou la tension absente. */
+int rules_soc_from_voltage(const rules_config_t *cfg, uint32_t mv);
+
+/* Pourcentage utilisé par les règles selon cfg->soc_source ; -1 s'il n'est pas connu. */
+int rules_effective_soc(const rules_config_t *cfg, const rules_energy_t *e);
 
 /*
  * Évalue les règles. Met à jour l'état des appareils (is_on, shed_by_rule, on_by_surplus) comme si

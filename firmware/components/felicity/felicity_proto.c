@@ -101,6 +101,8 @@ void felicity_decode(const felicity_profile_t *p, const uint16_t *raw, const uin
         }
     }
     out->pv_w = (int32_t)pv;
-    /* Sans SOC ni état du réseau, la mesure ne sert pas aux règles. */
-    out->valid = has_soc && has_grid;
+    /* Sans état du réseau, la mesure ne sert pas aux règles. Sans SOC, les règles prennent la tension
+     * de la batterie mesurée par le boîtier (battery_mv, rempli par main). */
+    out->soc_unknown = !has_soc;
+    out->valid = has_grid;
 }

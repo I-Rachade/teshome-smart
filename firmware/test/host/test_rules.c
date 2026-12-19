@@ -181,8 +181,82 @@ static void test_place_limitee(void)
     CHECK(rules_evaluate(&eng, &e, 4000, d, 4, a, 1) == 0);
 }
 
+static void test_soc_par_tension(void)
+{
+    rules_config_t cfg = rules_default_config(); /* courbe LiFePO4 48 V */
+    CHECK(rules_soc_from_voltage(&cfg, 0) == -1);         /* pas de mesure */
+    CHECK(rules_soc_from_voltage(&cfg, 40000) == 0);      /* sous la courbe */
+    CHECK(rules_soc_from_voltage(&cfg, 58000) == 100);    /* au-dessus */
+    CHECK(rules_soc_from_voltage(&cfg, 51200) == 30);     /* sur un point */
+    CHECK(rules_soc_from_voltage(&cfg, 51400) == 35);     /* entre 51,2 V (30 %) et 51,6 V (40 %) */
+    /* Batterie plomb 12 V : 2 points seulement, entrée basse du boîtier. */
+    rules_config_t plomb = cfg;
+    plomb.n_vcurve = 2;
+    plomb.vcurve[0] = (rules_vpoint_t){11800, 0};
+    plomb.vcurve[1] = (rules_vpoint_t){12700, 100};
+    CHECK(rules_soc_from_voltage(&plomb, 12250) == 50);
+    /* Courbe mal formée : refusée. */
+    plomb.vcurve[1] = (rules_vpoint_t){11000, 100};
+    CHECK(rules_soc_from_voltage(&plomb, 12000) == -1);
+    plomb.n_vcurve = 1;
+    CHECK(rules_soc_from_voltage(&plomb, 12000) == -1);
+}
+
+static void test_source_du_soc(void)
+{
+    rules_config_t cfg = rules_default_config();
+    rules_energy_t e = energy(false, 80);
+    e.battery_mv = 51200; /* 30 % d'après la tension */
+    CHECK(rules_effective_soc(&cfg, &e) == 80);           /* auto : le convertisseur d'abord */
+    e.soc_unknown = true;
+    CHECK(rules_effective_soc(&cfg, &e) == 30);           /* auto : repli sur la tension */
+    cfg.soc_source = SOC_SOURCE_INVERTER;
+    CHECK(rules_effective_soc(&cfg, &e) == -1);
+    cfg.soc_source = SOC_SOURCE_VOLTAGE;
+    e.soc_unknown = false;
+    CHECK(rules_effective_soc(&cfg, &e) == 30);           /* tension imposée */
+}
+
+static void test_coupure_selon_la_tension(void)
+{
+    rules_engine_t eng;
+    rules_config_t cfg = rules_default_config();
+    cfg.soc_source = SOC_SOURCE_VOLTAGE;
+    rules_init(&eng, &cfg);
+    rules_device_t d[4];
+    house(d);
+    rules_action_t a[8];
+    rules_energy_t e = energy(false, 99); /* le SOC du convertisseur est ignoré */
+    e.battery_mv = 51400;                 /* 35 % : sous le seuil des gros consommateurs (60 %) */
+    size_t n = rules_evaluate(&eng, &e, 1000, d, 4, a, 8);
+    CHECK(has(a, n, CLIM, ACTION_OFF) && has(a, n, CHAUFFE_EAU, ACTION_OFF));
+    CHECK(!has(a, n, TV, ACTION_OFF) && !has(a, n, FRIGO, ACTION_OFF));
+    e.battery_mv = 50000; /* ~18 % : la TV part aussi */
+    n = rules_evaluate(&eng, &e, 2000, d, 4, a, 8);
+    CHECK(n == 1 && has(a, n, TV, ACTION_OFF));
+}
+
+static void test_sans_pourcentage(void)
+{
+    /* Ni SOC ni tension : seule la clim (coupée dès la coupure) est coupée, rien n'est deviné. */
+    rules_engine_t eng;
+    rules_config_t cfg = rules_default_config();
+    rules_init(&eng, &cfg);
+    rules_device_t d[4];
+    house(d);
+    rules_action_t a[8];
+    rules_energy_t e = energy(false, 5);
+    e.soc_unknown = true;
+    size_t n = rules_evaluate(&eng, &e, 1000, d, 4, a, 8);
+    CHECK(n == 1 && has(a, n, CLIM, ACTION_OFF));
+}
+
 int main(void)
 {
+    test_soc_par_tension();
+    test_source_du_soc();
+    test_coupure_selon_la_tension();
+    test_sans_pourcentage();
     test_coupure_coupe_la_clim_seulement();
     test_paliers_de_soc();
     test_hysteresis();

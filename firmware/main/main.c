@@ -76,8 +76,22 @@ void app_main(void)
         if (e.valid) {
             secteur_set_from_converter(e.grid_present);
         }
-        /* À ajouter quand rules_energy_t aura le champ battery_mv (moteur de règles, PR 1) :
-         *   e.battery_mv = vbat_latest_mv(); */
+        /* Tension de la batterie : sert au pourcentage quand le convertisseur ne le donne pas
+         * (ou si la maison a choisi « tension »). 0 = pas de mesure. */
+        e.battery_mv = vbat_latest_mv();
+        /* Présence du secteur : secteur_state() combine l'entrée J8 (prioritaire si câblée) et le convertisseur.
+         * Si le convertisseur ne répond plus mais que J8 et la tension sont là, les règles continuent :
+         * pourcentage d'après la tension, et pas de chiffres solaires périmés pour la règle surplus. */
+        secteur_state_t sect = secteur_state();
+        if (sect != SECTEUR_INCONNU) {
+            if (!e.valid) {
+                e.soc_unknown = true;
+                e.pv_w = 0;
+                e.load_w = 0;
+            }
+            e.grid_present = (sect == SECTEUR_PRESENT);
+            e.valid = true;
+        }
         rules_action_t actions[8];
         uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
         size_t n = rules_evaluate(&engine, &e, now_ms, s_devices, n_devices, actions, 8);
