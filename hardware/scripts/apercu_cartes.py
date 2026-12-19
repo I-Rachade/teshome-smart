@@ -2,8 +2,8 @@
 Aperçu précis des deux cartes du TES-HOME Hub rail DIN 4 modules : vue de dessus avec repères numérotés et légende.
 
 Usage :
-  python3 hardware/scripts/rendu_din_geometrie.py /tmp/rendu_din_net --sans-passifs
-  BPY_LIB=/tmp/bpylib python3 hardware/scripts/rendu_din_blender.py /tmp/rendu_din_net /tmp/apercu carteA carteB
+  python3 hardware/scripts/rendu_din_geometrie.py /tmp/rendu_din
+  BPY_LIB=/tmp/bpylib python3 hardware/scripts/rendu_din_blender.py /tmp/rendu_din /tmp/apercu carteA carteB
   python3 hardware/scripts/apercu_cartes.py /tmp/apercu hardware/hutschiene-4m
 
 Les positions viennent de hutschiene4m.py : si le placement change, l'aperçu suit.
@@ -25,9 +25,9 @@ INK, GREY, RED, PAPER = (24, 28, 34), (96, 104, 114), (196, 30, 30), (250, 250, 
 ROLES_A = {
     "RJ45": ("Prise RJ45", "Réseau local par câble (Ethernet)."),
     "Bornier alim": ("Bornier batterie + / −", "10 à 60 V. Alimente la boîte et sert à mesurer la tension."),
-    "Bornier bus": ("Bornier convertisseur", "RS485 (A, B) et RS232 (TX, RX, GND) vers le convertisseur."),
-    "Bornier CAN": ("Bornier CAN", "H, L, GND vers un BMS ou un convertisseur en CAN."),
-    "Bornier shunt": ("Bornier shunt", "S+ et S− : deux fils fins venant du shunt de la batterie."),
+    "Bornier bus": ("Bornier bus, CAN et shunt (10 bornes)",
+                    "A B (RS485), TX RX G (RS232), H L G (CAN), S+ S− (shunt de la batterie)."),
+    "Fusible réarmable": ("Fusible réarmable", "Protège l'entrée batterie."),
     "W5500": ("W5500", "Contrôleur Ethernet."),
     "Q1": ("Q1, transistor de protection", "Bloque le courant si + et − sont inversés."),
     "TVS": ("Diode TVS", "Écrête les surtensions sur l'entrée batterie."),
@@ -241,11 +241,11 @@ def main():
         src, out, "carteA", "Carte A : alimentation et liaisons",
         "Au fond du boîtier 4 modules. Vue de dessus, schéma rév. 0.3. Le bas de l'image est le bas du boîtier.",
         H.MAIN_PARTS, (m["x"], m["y"]), (m["w"], m["h"]), ROLES_A,
-        ["Zone 230 V~ (en rouge, repères 22 à 26) : rien d'autre à moins de 8 mm,",
-         "fente fraisée sous l'optocoupleur. Jamais ouvrir le boîtier sous tension.",
+        ["Zone 230 V~ (en rouge, repères 21 à 25) : aucun autre cuivre à moins de",
+         "7,9 mm, fente fraisée sous l'optocoupleur. Jamais ouvrir sous tension.",
          "V : vis de fixation dans le boîtier.  E : entretoise qui porte la carte B.",
-         "Les petits composants (résistances, condensateurs, fusibles) ne sont pas",
-         "dessinés ici. Le placement final sera fixé au routage."],
+         "Positions réelles de la carte routée dans KiCad. Les petits composants",
+         "(résistances, condensateurs, diodes) sont dessinés mais pas repérés."],
         zone=H.MAINS_ZONE,
         extra=(("V", H.SCREWS_A), ("E", H.STANDOFFS)))
     fx, fy = H.front_origin()

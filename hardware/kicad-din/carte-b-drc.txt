@@ -1,0 +1,33 @@
+** Drc report for /home/user/teshome-smart/hardware/kicad-din/carte-b.kicad_pcb **
+** Created on 2026-12-19 06:39:17 **
+
+** Found 6 DRC violations **
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; Severity: warning
+    @(13.1875 mm, 34.0000 mm): Reference 'U8'
+    @(12.7700 mm, 32.9800 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(57.1000 mm, 11.1500 mm): Reference 'U4'
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(0.0000 mm, 0.0000 mm): Line on Edge.Cuts
+    @(0.0000 mm, 24.1500 mm): Reference 'U3'
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(65.0000 mm, 0.0000 mm): Line on Edge.Cuts
+    @(1.3000 mm, -0.1500 mm): Line on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(65.0000 mm, 0.0000 mm): Line on Edge.Cuts
+    @(19.7000 mm, -0.1500 mm): Line on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(65.0000 mm, 0.0000 mm): Line on Edge.Cuts
+    @(50.3500 mm, -0.1500 mm): Rect on F.Silkscreen
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** End of Report **

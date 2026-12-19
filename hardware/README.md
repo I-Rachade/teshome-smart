@@ -1,15 +1,18 @@
 # Matériel TES-HOME Hub
 
-Révision 0.1 : schéma de conception, carte KiCad placée et routée automatiquement (Freerouting), boîtier
-imprimable. Rien n'est encore fabriqué : la carte doit être relue par un électronicien avant la commande.
+Deux versions. La cible actuelle est la version **rail DIN 4 modules** (schéma rév. 0.3, deux cartes routées
+dans [kicad-din/](kicad-din/), boîtier dans [hutschiene-4m/](hutschiene-4m/)). La première version « de
+bureau » (rév. 0.1, une carte de 100 × 70 mm et un boîtier à imprimer) est gardée plus bas pour mémoire.
+Rien n'est encore fabriqué : les cartes doivent être relues par un électronicien avant la commande.
 
 | Fichier | Contenu |
 | --- | --- |
-| [schema/teshome-hub-rev0.3.pdf](schema/teshome-hub-rev0.3.pdf) | Schéma électrique rév. 0.3, 6 feuilles (alimentation et mesure batterie, ESP32-S3 + H2, Ethernet, liaisons Felicity, interface et voyant secteur, shunt, CAN et détection du secteur 230 V). Base de la version rail DIN |
-| [hutschiene-4m/](hutschiene-4m/) | Version rail DIN 4 modules, la cible actuelle : boîtier, deux cartes, aperçus légendés, rendus |
+| [schema/teshome-hub-rev0.3.pdf](schema/teshome-hub-rev0.3.pdf) | Schéma électrique rév. 0.3, 7 feuilles (alimentation et mesure batterie, ESP32-S3 + H2, Ethernet, liaisons Felicity, interface et voyant secteur, shunt, CAN et détection du secteur 230 V, nappe entre les deux cartes). Base de la version rail DIN |
+| [kicad-din/](kicad-din/) | Version rail DIN : les deux cartes KiCad routées et contrôlées, leurs vues, et les fichiers de fabrication JLCPCB (Gerber, perçages, nomenclature, positions) |
+| [hutschiene-4m/](hutschiene-4m/) | Version rail DIN 4 modules : boîtier avec ses découpes, aperçus légendés des deux cartes, rendus. Le modèle suit le placement réel de KiCad |
 | [hutschiene-3m/](hutschiene-3m/) | Concept rail DIN 3 modules précédent, sans la détection du secteur. Gardé pour mémoire |
 | [schema/teshome-hub-rev0.1.pdf](schema/teshome-hub-rev0.1.pdf) | Schéma rév. 0.1, celui de la carte de bureau routée ci-dessous |
-| [schema/netlist.csv](schema/netlist.csv) | Liste des 110 réseaux et de leurs points (rév. 0.3) |
+| [schema/netlist.csv](schema/netlist.csv) | Liste des 109 réseaux et de leurs points (rév. 0.3) |
 | [kicad/teshome-hub.kicad_pcb](kicad/teshome-hub.kicad_pcb) | Carte KiCad 7 : 107 composants, 4 couches, routée (1 204 segments, 224 vias), plans de masse, zones d'antenne et d'isolation |
 | [kicad/routage-dessus.png](kicad/routage-dessus.png), [kicad/routage-dessous.png](kicad/routage-dessous.png) | Vues du routage, dessus et dessous (miroir) |
 | [kicad/fabrication/](kicad/fabrication/) | Gerber + perçages en ZIP, BOM et positions : prêts pour JLCPCB (premier lot de 5, sans relecture externe) |
@@ -19,7 +22,7 @@ imprimable. Rien n'est encore fabriqué : la carte doit être relue par un élec
 | [boitier/boitier-base.stl](boitier/boitier-base.stl), [boitier-couvercle.stl](boitier/boitier-couvercle.stl) | Boîtier à imprimer en 3D |
 | `boitier/*.step` | Mêmes pièces + carte et assemblage, pour un logiciel de CAO ou un fabricant |
 | `boitier/rendu-*.png` | Vues 3D : ouvert, fermé, éclaté, arrière |
-| `scripts/schema.py`, `scripts/carte.py`, `scripts/import_ses.py`, `scripts/fabrication.py`, `scripts/boitier.py`, `scripts/rendus.sh` | Régénèrent tout depuis le code (`carte.py` se lance avec le Python système qui contient le module `pcbnew` de KiCad 7) |
+| `scripts/schema.py`, `scripts/carte_din.py` (cartes rail DIN), `scripts/hutschiene4m.py` (boîtier rail DIN), `scripts/carte.py`, `scripts/import_ses.py`, `scripts/fabrication.py`, `scripts/boitier.py`, `scripts/rendus.sh` | Régénèrent tout depuis le code (`carte.py` se lance avec le Python système qui contient le module `pcbnew` de KiCad 7) |
 
 ![Vue éclatée](boitier/rendu-eclate.png)
 
@@ -91,14 +94,18 @@ dissipation de 0,26 W. Le programme déclare la coupure après 40 ms sans impuls
 partir d'environ 90 V. Le voyant SECTEUR de la façade (D13, deux couleurs) est vert quand le secteur est
 là, rouge pendant la coupure, éteint tant que l'état est inconnu.
 
-Sécurité : la zone 230 V de la carte A est seule sur la face du haut, à 8 mm au moins de tout autre
-cuivre, avec une fente fraisée sous l'optocoupleur. Elle doit être validée par un électronicien
+Sécurité : la zone 230 V de la carte A est seule sur la face du haut, à 7,9 mm au moins de tout autre
+cuivre sur les quatre couches, avec une fente fraisée sous l'optocoupleur. Elle doit être validée par un électronicien
 (distances, essai d'isolement à 3 kV) avant tout branchement au secteur. Rien n'est encore fabriqué ni
 essayé.
 
-Reste à faire : le programme (comptage des impulsions sur IO36, voyant, envoi de l'état aux règles).
+Programme : `firmware/components/secteur` (lecture de l'entrée sur IO36, voyant, choix entre l'entrée
+230 V et l'information du convertisseur), testé par `firmware/test/host/test_secteur.c`.
 
-## La carte KiCad (état au 18/12/2026)
+## La carte KiCad de la version de bureau, rév. 0.1 (état au 18/12/2026)
+
+Cette partie décrit l'ancienne carte de 100 × 70 mm. Les cartes de la version rail DIN sont décrites dans
+[kicad-din/README.md](kicad-din/README.md).
 
 Chaîne de fabrication de la carte :
 1. `carte.py` crée la carte placée (sans pistes) depuis `schema.py`.
@@ -145,6 +152,8 @@ Points à faire vérifier par l'électronicien :
 | 9 | Conformité : marquage CE (directive radio RED 2014/53/UE, CEM, RoHS) si vente en Europe ; homologation des équipements radio auprès de l'ARCEP Togo pour le Togo. Les modules Espressif déjà certifiés réduisent les essais. À confirmer avec un laboratoire | TES-HOME + laboratoire | Certificats |
 | 10 | Série : boîtier injecté (moule) ou boîtier standard du commerce découpé, banc de programmation et de test, identité unique et Secure Boot par boîtier, étiquette QR, notice | TES-HOME + fabricant | Produit vendable |
 
-La directive basse tension (LVD) ne s'applique qu'à partir de 75 V DC : avec une entrée limitée à 60 V,
-le boîtier n'y est pas soumis, mais le bornier reste relié à une batterie qui peut débiter très fort,
-d'où le fusible.
+La directive basse tension (LVD) ne s'applique qu'à partir de 75 V DC ou 50 V AC. La version de bureau,
+limitée à 60 V DC, n'y est pas soumise. La version rail DIN a une entrée 230 V~ pour détecter le secteur :
+elle entre donc très probablement dans le champ de cette directive, ce qui ajoute des essais de sécurité
+électrique. À confirmer avec le laboratoire. Dans les deux cas, le bornier batterie reste relié à une
+batterie qui peut débiter très fort, d'où le fusible.

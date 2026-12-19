@@ -1,0 +1,8 @@
+(version 1)
+# Règles propres à la zone 230 V de la carte A.
+(rule "Phase et neutre"
+  (condition "(A.NetName == '/AC_N' || A.NetName == 'AC_N') && (B.NetName == 'AC_L' || B.NetName == 'AC_L_IN')")
+  (constraint clearance (min 2.5mm)))
+(rule "Secteur et basse tension"
+  (condition "A.NetClass == 'Secteur' && B.NetClass != 'Secteur'")
+  (constraint clearance (min 7.9mm)))

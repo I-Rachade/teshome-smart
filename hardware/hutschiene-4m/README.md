@@ -6,9 +6,13 @@ voyant en façade. Le passage à 4 modules donne la place d'isoler cette entrée
 
 Rien n'est fabriqué. Les dimensions intérieures du boîtier sont supposées : à confirmer sur un échantillon.
 
+Le modèle suit maintenant les deux cartes routées dans KiCad ([../kicad-din/](../kicad-din/)) : la position
+des connecteurs, des trous et de chaque composant est lue dans `kicad-din/implantation.json`, écrit par
+`carte_din.py implantation`. Si le placement change, le boîtier et les images suivent.
+
 | Fichier | Contenu |
 | --- | --- |
-| [apercu-carteA.png](apercu-carteA.png) | Carte A vue de dessus, 26 repères et leur rôle, cotes, zone 230 V |
+| [apercu-carteA.png](apercu-carteA.png) | Carte A vue de dessus, 25 repères et leur rôle, cotes, zone 230 V |
 | [apercu-carteB.png](apercu-carteB.png) | Carte B vue de dessus, 8 repères et leur rôle, cotes |
 | `realiste-facade.png`, `realiste-dessus.png`, `realiste-dessous.png` | Boîtier fermé sur son rail : façade, face du haut (bornier secteur), face du bas (basse tension) |
 | `realiste-ouvert.png`, `realiste-eclate.png` | Boîtier ouvert et vue éclatée |
@@ -22,16 +26,18 @@ Rien n'est fabriqué. Les dimensions intérieures du boîtier sont supposées : 
 | Face | Bornier | Fils |
 | --- | --- | --- |
 | Bas | LAN (RJ45) | Réseau local |
-| Bas | Batterie + / − | 10 à 60 V, alimente la boîte et mesure la tension |
-| Bas | A / B / TX / RX / G | RS485 et RS232 vers le convertisseur |
-| Bas | CAN H / L / G | BMS ou convertisseur en CAN |
-| Bas | Shunt S+ / S− | Deux fils fins venant du shunt, sur le câble négatif de la batterie |
+| Bas | Batterie + / − (fiche 2 bornes) | 10 à 60 V, alimente la boîte et mesure la tension |
+| Bas | A / B / TX / RX / G / H / L / G / S+ / S− (fiche 10 bornes) | RS485 (A, B) et RS232 (TX, RX, G) vers le convertisseur, CAN (H, L, G) vers un BMS ou un convertisseur, shunt (S+, S−) : deux fils fins venant du shunt sur le câble négatif de la batterie |
 | Haut | Secteur L / N | 230 V~ pris avant le convertisseur, pour la détection seulement |
 | Façade | USB-C | Programmation et diagnostic |
 
 Règle de câblage : toute la basse tension en bas, le 230 V seul en haut. On ne peut pas se tromper de
 bornier, et les fils secteur ne croisent pas les fils de mesure. Le bornier secteur est gris, au pas de
 5,08 mm ; les autres sont verts, au pas de 3,5 mm.
+
+Les trois borniers séparés du premier dessin (liaisons, CAN, shunt) sont devenus une seule fiche de
+10 bornes : sur 65 mm de large, trois embases avec leurs flancs ne tenaient pas à côté de la prise RJ45 et
+du bornier batterie. La fiche batterie reste à part pour qu'on ne puisse pas la confondre.
 
 Façade : voyant ÉTAT (trois couleurs), voyant SECTEUR (vert : secteur présent, rouge : coupure, éteint :
 état inconnu), bouton APPAIRAGE, bouton RESET, USB-C.
@@ -49,14 +55,15 @@ Façade : voyant ÉTAT (trois couleurs), voyant SECTEUR (vert : secteur présent
 - Liaison par nappe FFC 30 voies (le concept 3 modules en annonçait 16, ce n'était pas assez pour le SPI de
   l'Ethernet, les deux liaisons série, le CAN, l'I2C, les interruptions et l'alimentation) et trois
   entretoises nylon M2.
-- Les gros composants occupent 38 % de la carte A, sans chevauchement dans le modèle. Le routage réel
-  fixera le placement final.
+- Le convertisseur 5 V (bobine, LM5164) et le buzzer sont en haut à gauche de la carte A, à l'opposé de la
+  zone 230 V ; les liaisons isolées (RS485, CAN) et le shunt sont juste derrière la fiche 10 bornes.
+- La pile de l'horloge est une CR1220 à picots, debout sur la tranche.
 
 ## La zone 230 V
 
 - Elle occupe le coin haut droit de la carte A (24 × 24 mm) : bornier, résistance fusible, varistance, trois
-  résistances 68 kΩ. L'optocoupleur est à cheval sur la limite, avec une fente fraisée dessous.
-- Aucun autre composant ni cuivre à moins de 8 mm. `hutschiene4m.py` le contrôle à chaque lancement, en plus
+  résistances 68 kΩ. L'optocoupleur est à cheval sur la limite, avec une fente fraisée dessous (1,5 × 8 mm).
+- Aucun autre cuivre à moins de 7,9 mm, sur les quatre couches. La carte KiCad le contrôle par une règle. `hutschiene4m.py` le contrôle à chaque lancement, en plus
   des chevauchements et des hauteurs.
 - Le courant est limité à environ 1 mA ; l'entrée ne sert qu'à détecter, elle n'alimente rien.
 - À faire valider par un électronicien avant tout branchement : distances d'isolement dans l'air et en
@@ -66,21 +73,21 @@ Façade : voyant ÉTAT (trois couleurs), voyant SECTEUR (vert : secteur présent
 
 ## Refaire les fichiers
 
+    /usr/bin/python3 hardware/scripts/carte_din.py implantation   # placement réel lu dans les cartes KiCad
     python3 hardware/scripts/hutschiene4m.py                      # boîtier, contrôles, vues simples
     pip install --target /tmp/bpylib bpy
     python3 hardware/scripts/rendu_din_geometrie.py /tmp/rendu_din
-    python3 hardware/scripts/rendu_din_geometrie.py /tmp/rendu_din_net --sans-passifs
     BPY_LIB=/tmp/bpylib python3 hardware/scripts/rendu_din_blender.py /tmp/rendu_din hardware/hutschiene-4m
-    BPY_LIB=/tmp/bpylib python3 hardware/scripts/rendu_din_blender.py /tmp/rendu_din_net /tmp/apercu carteA carteB
+    BPY_LIB=/tmp/bpylib python3 hardware/scripts/rendu_din_blender.py /tmp/rendu_din /tmp/apercu carteA carteB
     python3 hardware/scripts/apercu_cartes.py /tmp/apercu hardware/hutschiene-4m
 
-Ce que les images montrent fidèlement : les dimensions, la position des connecteurs, des deux cartes et des
-gros composants. Ce qui est illustratif : la forme exacte du boîtier (arrondis, ouïes, clip), l'étiquette de
-façade, et dans les rendus réalistes les petits composants passifs, placés au hasard pour donner la densité.
-Les aperçus des cartes ne montrent que les composants réellement placés.
+Ce que les images montrent fidèlement : les dimensions, la position des connecteurs, des deux cartes, des
+trous et de tous les composants, petits composants compris (positions du routage). Ce qui est illustratif :
+la forme exacte du boîtier (arrondis, ouïes, clip), l'étiquette de façade et l'aspect des composants.
 
 ## Reste à faire
 
 - Commander des échantillons du boîtier en 4 modules et mesurer l'intérieur.
-- Dessiner les deux cartes dans KiCad (placement, routage, fichiers de fabrication).
-- Programme : lecture de l'entrée secteur et voyant, INA228, écoute CAN.
+- Faire relire les deux cartes par un électronicien, surtout la zone 230 V, avant de commander.
+- Programme : INA228 (shunt) et écoute CAN. La lecture de l'entrée secteur et le voyant sont écrits
+  (`firmware/components/secteur`).

@@ -16,6 +16,7 @@ ATTENTION : profil intérieur supposé (parois 2 mm, gradin à 34 mm, face avant
 à confirmer sur un échantillon de boîtier 4 modules.
 Usage : python3 -I hardware/scripts/hutschiene4m.py   → hardware/hutschiene-4m/
 """
+import json
 import os
 import subprocess
 import tempfile
@@ -36,53 +37,87 @@ PCB_T = 1.6
 MAIN = {"x": 3.0, "y": 3.0, "w": 65.0, "h": 84.0, "z": 9.0}       # carte A
 FRONT = {"w": 65.0, "h": 40.0, "z": 44.0}                          # carte B, centrée en Y
 
-# Vis de la carte A et entretoises nylon M2 entre les cartes (coordonnées boîtier)
-SCREWS_A = [(5.5, 23.5), (65.5, 29.0), (5.5, 84.0), (31.0, 84.0)]
-STANDOFFS = [(5.0, 37.3), (65.5, 37.0), (29.0, 62.0)]
-# Zone 230 V de la carte A (coordonnées carte) : rien d'autre ne doit s'y trouver ni s'en approcher à moins de 8 mm
-MAINS_ZONE = {"x": 41.0, "y": 60.0, "w": 24.0, "h": 24.0, "gap": 8.0}
+# Le placement vient de KiCad : carte_din.py écrit implantation.json (contour réel de chaque composant,
+# trous de fixation). Ici on ne garde que le nom, le groupe, la référence KiCad et la hauteur.
+with open(os.path.join(HERE, "..", "kicad-din", "implantation.json"), encoding="utf-8") as _f:
+    IMPL = json.load(_f)
+
+# (nom, groupe, références KiCad, hauteur Z)
+PARTS_A = [
+    # face du bas : toute la basse tension
+    ("RJ45 LAN", "conn", ["J2"], 13.5),
+    ("Bornier alim 10-60 V (2 pts 3,5 mm)", "bornier", ["J1"], 9),
+    ("Bornier bus, CAN et shunt (10 pts 3,5 mm)", "bornier", ["J3"], 9),
+    ("W5500", "ci", ["U5"], 1.4),
+    ("Fusible réarmable", "ci", ["F1"], 1.2),
+    ("TVS d'entrée", "ci", ["D1"], 2.3),
+    ("Q1 anti-inversion", "ci", ["Q1"], 1.1),
+    ("ADM2587E", "ci", ["U6"], 2.65),
+    ("ISOW1044 (CAN isolé)", "ci", ["U12"], 2.65),
+    ("INA228 (courant batterie)", "ci", ["U11"], 1.1),
+    ("ADS1115 (tension batterie)", "ci", ["U10"], 1.1),
+    ("MAX3232E", "ci", ["U7"], 1.75),
+    ("PCF85063 (horloge)", "ci", ["U9"], 1.6),
+    ("Pile CR1220 (debout)", "ci", ["BT1"], 13.5),
+    ("Connecteur FFC 30 voies", "conn", ["J9"], 2.5),
+    # haut de la carte, côté gauche : alimentation à découpage
+    ("Condensateurs entrée", "ci", ["C1A", "C1B"], 2.5),
+    ("LM5164", "ci", ["U1"], 1.6),
+    ("Inductance L1", "ci", ["L1"], 6.0),
+    ("TPS62162", "ci", ["U2", "L2"], 1.2),
+    ("Buzzer", "ci", ["BZ1"], 5),
+    # haut de la carte, côté droit : zone 230 V, détection du secteur seulement
+    ("Bornier secteur L/N (2 pts 5,08 mm)", "bornier", ["J8"], 12),
+    ("Varistance", "ci", ["RV1"], 10),
+    ("Résistance fusible", "ci", ["F4"], 3.5),
+    ("Résistances 3 × 68 kΩ", "ci", ["R39", "R40", "R42"], 0.6),
+    ("Optocoupleur LTV-814S", "ci", ["U13"], 3.5),
+]
+PARTS_B = [
+    ("ESP32-S3-WROOM-1", "module", ["U3"], 3.1),
+    ("ESP32-H2-MINI-1", "module", ["U4"], 2.4),
+    ("Voyant RGB", "ci", ["D6"], 1),
+    ("Voyant secteur", "ci", ["D13"], 1),
+    ("Bouton appairage", "ci", ["SW1"], 9),
+    ("Bouton reset", "ci", ["SW2"], 9),
+    ("USB-C vertical (hauteur 10 mm)", "conn", ["J5"], 10),
+    ("Connecteur FFC 30 voies", "conn", ["J10"], 2.5),
+]
+
+
+def _rects(parts, carte):
+    out = []
+    for name, group, refs, h in parts:
+        r = [IMPL[carte]["pieces"][ref]["rect"] for ref in refs]
+        x0, y0 = min(v[0] for v in r), min(v[1] for v in r)
+        x1, y1 = max(v[2] for v in r), max(v[3] for v in r)
+        out.append((name, group, round(x0, 2), round(y0, 2), round(x1 - x0, 2), round(y1 - y0, 2), h))
+    return out
+
 
 # (nom, groupe, x, y, largeur, profondeur Y, hauteur Z), coordonnées carte
-MAIN_PARTS = [
-    # face du bas : toute la basse tension
-    ("RJ45 LAN", "conn", 0.5, -4, 16, 21, 13.5),
-    ("Bornier alim 10-60 V (2 pts 3,5 mm)", "bornier", 17.5, 0, 7.0, 8, 9),
-    ("Bornier bus A/B/TX/RX/GND (5 pts 3,5 mm)", "bornier", 25.5, 0, 17.5, 8, 9),
-    ("Bornier CAN H/L/GND (3 pts 3,5 mm)", "bornier", 44.0, 0, 10.5, 8, 9),
-    ("Bornier shunt S+/S− (2 pts 3,5 mm)", "bornier", 55.5, 0, 7.0, 8, 9),
-    ("W5500", "ci", 4, 24, 7, 7, 1.4),
-    ("Q1 anti-inversion", "ci", 18, 10, 5.2, 6.2, 1.1),
-    ("TVS d'entrée", "ci", 24.5, 10.5, 4.4, 3.6, 2.3),
-    ("LM5164", "ci", 19, 19.5, 4.9, 3.9, 1.6),
-    ("Condensateurs entrée", "ci", 26, 21.5, 10, 6, 6.0),
-    ("Inductance L1", "ci", 17, 29, 12.5, 12.5, 6.0),
-    ("TPS62162", "ci", 34, 30, 6, 4, 1.2),
-    ("ADS1115 (tension batterie)", "ci", 35, 36.5, 3.0, 3.0, 1.1),
-    ("ADM2587E", "ci", 31, 10, 12.8, 10.3, 2.65),
-    ("MAX3232E", "ci", 38, 22.5, 9.9, 3.9, 1.75),
-    ("ISOW1044 (CAN isolé)", "ci", 46, 10.5, 12.8, 10.3, 2.65),
-    ("INA228 (courant batterie)", "ci", 60, 10, 3.0, 3.0, 1.1),
-    ("PCF85063 (horloge)", "ci", 47, 31, 4.9, 3.9, 1.6),
-    ("Pile CR1220", "ci", 45, 38, 13, 13, 4),
-    ("Buzzer", "ci", 5, 36, 9, 9, 5),
-    ("Connecteur FFC 30 voies", "conn", 22.5, 46, 19.5, 5, 2.5),
-    # face du haut : zone 230 V, détection du secteur seulement
-    ("Bornier secteur L/N (2 pts 5,08 mm)", "bornier", 50, 76, 10.2, 8, 9),
-    ("Varistance", "ci", 52, 67, 8, 4.5, 10),
-    ("Résistance fusible", "ci", 51, 61.5, 9.5, 3.5, 3.5),
-    ("Résistances 3 × 68 kΩ", "ci", 43.5, 61.5, 3.2, 9.6, 0.6),
-    ("Optocoupleur LTV-814S", "ci", 32, 71, 10, 4.6, 3.5),
-]
-FRONT_PARTS = [
-    ("ESP32-S3-WROOM-1", "module", 1, 14.5, 18, 25.5, 3.1),
-    ("ESP32-H2-MINI-1", "module", 50.5, 23.4, 13.2, 16.6, 2.4),
-    ("Voyant RGB", "ci", 20.5, 11, 3, 3, 1),
-    ("Voyant secteur", "ci", 41.5, 11, 3, 3, 1),
-    ("Bouton appairage", "ci", 29.5, 4, 6, 6, 9),
-    ("Bouton reset", "ci", 45, 5, 4, 3, 9),
-    ("USB-C vertical (hauteur 10 mm)", "conn", 4, 3, 9, 4, 10),
-    ("Connecteur FFC 30 voies", "conn", 22.75, 25, 19.5, 5, 2.5),
-]
+MAIN_PARTS = _rects(PARTS_A, "a")
+FRONT_PARTS = _rects(PARTS_B, "b")
+# nom → (x de la borne 1, pas signé, nombre de bornes), coordonnées carte : pour les trous de tournevis
+BORNES = {
+    "Bornier alim": (IMPL["a"]["pieces"]["J1"]["p1"][0], 3.5, 2),
+    "Bornier bus": (IMPL["a"]["pieces"]["J3"]["p1"][0], 3.5, 10),
+    "Bornier secteur": (IMPL["a"]["pieces"]["J8"]["p1"][0], -5.08, 2),
+}
+# Vis de la carte A et entretoises nylon M2 entre les cartes (coordonnées boîtier)
+SCREWS_A = [(MAIN["x"] + x, MAIN["y"] + y) for x, y in (IMPL["a"]["trous"][h] for h in IMPL["a"]["vis"])]
+STANDOFFS = [(MAIN["x"] + x, MAIN["y"] + y) for x, y in (IMPL["a"]["trous"][h] for h in IMPL["a"]["entretoises"])]
+# Zone 230 V de la carte A (coordonnées carte) : rien d'autre ne doit s'y trouver ni s'en approcher à moins de 8 mm
+_z = IMPL["a"]["zone_230V"]
+MAINS_ZONE = {"x": _z["x"], "y": _z["y"], "w": MAIN["w"] - _z["x"], "h": MAIN["h"] - _z["y"], "gap": _z["gap"]}
+
+
+def bornes(name):
+    """Positions x (carte) des bornes d'un bornier."""
+    for k, (x1, pitch, n) in BORNES.items():
+        if name.startswith(k):
+            return [x1 + i * pitch for i in range(n)]
+    raise KeyError(name)
 
 
 def box(x, y, z, w, d, h):
@@ -121,8 +156,9 @@ def place_main():
         else:
             groups[g].append(box(fx + x, fy + y, fz + PCB_T, w, d, h))
     # nappe FFC entre les deux connecteurs (repère visuel)
-    groups["nappe"].append(box(MAIN["x"] + 24.5, MAIN["y"] + 48, MAIN["z"] + PCB_T + 2.5, 15.5, 0.3,
-                               fz - 2.5 - MAIN["z"] - PCB_T - 2.5))
+    j9 = next(p for p in MAIN_PARTS if p[0].startswith("Connecteur FFC"))
+    groups["nappe"].append(box(MAIN["x"] + j9[2] + (j9[4] - 15.5) / 2, MAIN["y"] + j9[3] - 1.0,
+                               MAIN["z"] + PCB_T + 1.0, 15.5, 0.3, fz - 1.0 - MAIN["z"] - PCB_T - 1.0))
     return {k: Compound(children=v) for k, v in groups.items() if v}
 
 
@@ -142,21 +178,20 @@ def cutouts(case):
             cuts.append(box(mx + x - 0.4, BOX["H"] - t - 1, mz + h * 0.15 - 0.4, w + 0.8, t + 2, h * 0.6 + 0.8))
         if name.startswith("Bornier"):
             # trous de tournevis dans l'épaulement avant, au-dessus des vis
-            pitch = 5.08 if "5,08" in name else 3.5
-            n = round(w / pitch)
-            for i in range(n):
-                cx = mx + x + pitch / 2 + i * pitch
-                cuts.append(box(cx - 1.2, my + y + 2.5, BOX["base_d"] - t - 1, 2.4, 3.0, t + 2))
+            for bx_ in bornes(name):
+                yy = my + y + 2.5 if y < 0.5 else my + y + d - 5.5
+                cuts.append(box(mx + bx_ - 1.2, yy, BOX["base_d"] - t - 1, 2.4, 3.0, t + 2))
     fx, fy = front_origin()
     for name, _g, x, y, w, d, _h in FRONT_PARTS:
+        cx, cy = fx + x + w / 2, fy + y + d / 2
         if name.startswith("Voyant"):
-            cuts.append(box(fx + x - 0.1, fy + y - 0.1, BOX["D"] - t - 1, 3.2, 3.2, t + 2))
+            cuts.append(box(cx - 1.6, cy - 1.6, BOX["D"] - t - 1, 3.2, 3.2, t + 2))
         elif name == "Bouton appairage":
-            cuts.append(box(fx + x + 0.5, fy + y + 0.5, BOX["D"] - t - 1, 5, 5, t + 2))
+            cuts.append(box(cx - 2.5, cy - 2.5, BOX["D"] - t - 1, 5, 5, t + 2))
         elif name.startswith("USB-C vertical"):
-            cuts.append(box(fx + x, fy + y + 0.3, BOX["D"] - t - 1, 9, 3.4, t + 2))
+            cuts.append(box(cx - 4.5, cy - 1.7, BOX["D"] - t - 1, 9, 3.4, t + 2))
         elif name == "Bouton reset":
-            cuts.append(box(fx + x + 1.2, fy + y + 0.7, BOX["D"] - t - 1, 1.6, 1.6, t + 2))
+            cuts.append(box(cx - 0.8, cy - 0.8, BOX["D"] - t - 1, 1.6, 1.6, t + 2))
     for c in cuts:
         case -= c
     return case
@@ -192,7 +227,8 @@ def check(groups):
     rects += [("vis", sx - MAIN["x"] - 2, sy - MAIN["y"] - 2, 4, 4) for sx, sy in SCREWS_A]
     rects += [("entretoise", sx - MAIN["x"] - 2, sy - MAIN["y"] - 2, 4, 4) for sx, sy in STANDOFFS]
     for i, (n, x, y, w, d) in enumerate(rects):
-        if x < 0 or x + w > MAIN["w"] or y + d > MAIN["h"]:
+        over = 1.5 if n.startswith("Bornier") else 0.0        # les embases dépassent un peu du bord, vers la paroi
+        if x < 0 or x + w > MAIN["w"] or y + d > MAIN["h"] + over:
             msgs.append(f"HORS CARTE A : {n}")
         for n2, x2, y2, w2, d2 in rects[i + 1:]:
             if x < x2 + w2 and x + w > x2 and y < y2 + d2 and y + d > y2:
