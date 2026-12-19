@@ -13,6 +13,7 @@
 
 #include "felicity.h"
 #include "rules.h"
+#include "secteur.h"
 #include "vbat.h"
 #include "zigbee_gw.h"
 
@@ -60,6 +61,8 @@ void app_main(void)
     ESP_ERROR_CHECK(zigbee_gw_start());
     /* Tension de la batterie mesurée sur la borne d'alimentation. Sans ADC, vbat_latest_mv() reste à 0. */
     ESP_ERROR_CHECK_WITHOUT_ABORT(vbat_start(NULL));
+    /* Présence du secteur lue sur l'entrée J8 du boîtier, et voyant SECTEUR de la façade. */
+    ESP_ERROR_CHECK_WITHOUT_ABORT(secteur_start(NULL));
 
     rules_engine_t engine;
     rules_config_t cfg = rules_default_config();
@@ -69,6 +72,10 @@ void app_main(void)
     for (;;) {
         rules_energy_t e;
         felicity_latest(&e);
+        /* Tant que l'entrée J8 n'est pas câblée, le voyant SECTEUR suit ce que dit le convertisseur. */
+        if (e.valid) {
+            secteur_set_from_converter(e.grid_present);
+        }
         /* À ajouter quand rules_energy_t aura le champ battery_mv (moteur de règles, PR 1) :
          *   e.battery_mv = vbat_latest_mv(); */
         rules_action_t actions[8];
