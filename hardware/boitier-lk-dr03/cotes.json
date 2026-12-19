@@ -1,0 +1,147 @@
+{
+ "boitier": {
+  "modele": "LK-DR03",
+  "vendeur": "Shenzhen Shiny Enclosure Technology Co., Ltd.",
+  "largeur": 72.0,
+  "hauteur": 87.5,
+  "profondeur": 58.7,
+  "facade": [
+   68.0,
+   43.0
+  ]
+ },
+ "facade": [
+  {
+   "repere": "F1",
+   "nom": "Status LED (light pipe)",
+   "forme": [
+    "rond",
+    3.1
+   ],
+   "x": -10.1,
+   "y": -8.0
+  },
+  {
+   "repere": "F2",
+   "nom": "Grid LED (light pipe)",
+   "forme": [
+    "rond",
+    3.1
+   ],
+   "x": 10.1,
+   "y": -8.0
+  },
+  {
+   "repere": "F3",
+   "nom": "Pairing push button",
+   "forme": [
+    "rond",
+    5.2
+   ],
+   "x": 0.0,
+   "y": -13.0
+  },
+  {
+   "repere": "F4",
+   "nom": "Reset pin hole",
+   "forme": [
+    "rond",
+    2.0
+   ],
+   "x": 14.5,
+   "y": -13.5
+  },
+  {
+   "repere": "F5",
+   "nom": "USB-C plug opening",
+   "forme": [
+    "rect",
+    13.0,
+    7.0,
+    1.5
+   ],
+   "x": -24.0,
+   "y": -15.0
+  }
+ ],
+ "extremite_basse": {
+  "ouverture_x": [
+   -31.55,
+   32.5
+  ],
+  "rj45_x": [
+   -31.25,
+   -15.11
+  ],
+  "bornes_2_x": [
+   -13.96,
+   -5.46
+  ],
+  "bornes_10_x": [
+   -4.3,
+   32.2
+  ],
+  "broches": [
+   [
+    -11.46,
+    "+"
+   ],
+   [
+    -7.96,
+    "−"
+   ],
+   [
+    -1.8,
+    "A"
+   ],
+   [
+    1.7,
+    "B"
+   ],
+   [
+    5.2,
+    "TX"
+   ],
+   [
+    8.7,
+    "RX"
+   ],
+   [
+    12.2,
+    "G"
+   ],
+   [
+    15.7,
+    "H"
+   ],
+   [
+    19.2,
+    "L"
+   ],
+   [
+    22.7,
+    "G"
+   ],
+   [
+    26.2,
+    "S+"
+   ],
+   [
+    29.7,
+    "S−"
+   ]
+  ]
+ },
+ "extremite_haute": {
+  "ouverture_x": [
+   14.07,
+   26.93
+  ],
+  "embase_x": [
+   14.37,
+   26.63
+  ],
+  "N": 17.96,
+  "L": 23.04
+ }
+}
