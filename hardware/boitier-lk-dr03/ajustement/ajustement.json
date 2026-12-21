@@ -1,0 +1,61 @@
+{
+ "boitier": {
+  "modele": "LK-DR03",
+  "exterieur": [
+   72.0,
+   87.5,
+   58.7
+  ],
+  "paroi": 2.0,
+  "fond_interieur_z": 6.1
+ },
+ "carte_a": {
+  "taille": [
+   65.0,
+   82.0
+  ],
+  "y_bord_bas": 2.75,
+  "z_dessous": 12.1,
+  "entretoise": "M2 nylon 6 mm, vis M2 × 8 par l'arrière du fond"
+ },
+ "carte_b": {
+  "taille": [
+   65.0,
+   38.0
+  ],
+  "y_bord_bas": 24.75,
+  "z_dessous": 44.7,
+  "entretoise": "M2 nylon 30 mm + rondelle nylon 1 mm"
+ },
+ "trous_fond": {
+  "H1": [
+   -30.0,
+   23.05
+  ],
+  "H2": [
+   30.0,
+   50.25
+  ],
+  "H3": [
+   -30.0,
+   82.25
+  ],
+  "H4": [
+   -4.5,
+   82.25
+  ]
+ },
+ "colonnettes_a_couper_mm": 0.9,
+ "marges_mm": {
+  "BZ1": 9.5,
+  "F4": 11.0,
+  "J1": 3.5,
+  "J2": 1.1,
+  "J3": 3.5,
+  "J8": 2.5,
+  "U13": 11.0,
+  "J5 (USB-C) derrière la façade": 0.4,
+  "carte A → nappe et dessous de la carte B": 15.0
+ },
+ "collisions": []
+}

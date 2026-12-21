@@ -14,10 +14,10 @@ Dans `hardware/kicad-din/fabrication/` :
 
 | | Carte A (alimentation et liaisons) | Carte B (processeur et façade) |
 | --- | --- | --- |
-| Carte nue | `carte-a/teshome-hub-din-carte-a-rev0.3-gerber.zip` | `carte-b/teshome-hub-din-carte-b-rev0.3-gerber.zip` |
+| Carte nue | `carte-a/teshome-hub-din-carte-a-rev0.4-gerber.zip` | `carte-b/teshome-hub-din-carte-b-rev0.4-gerber.zip` |
 | Liste des composants | `carte-a/carte-a-bom-jlcpcb.csv` (67 lignes) | `carte-b/carte-b-bom-jlcpcb.csv` (15 lignes) |
 | Positions | `carte-a/carte-a-cpl-jlcpcb.csv` (112 composants) | `carte-b/carte-b-cpl-jlcpcb.csv` (28 composants) |
-| Taille | 65 × 84 mm | 65 × 40 mm |
+| Taille | 65 × 82 mm | 65 × 38 mm |
 | Faces à assembler | Dessus seulement | Dessus, et dessous pour un seul composant (J10, connecteur de nappe) |
 
 ## 1. La carte nue (à faire une fois par carte)
