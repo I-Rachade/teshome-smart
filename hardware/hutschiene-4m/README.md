@@ -1,5 +1,10 @@
 # TES-HOME Hub rév. 0.3 : rail DIN 4 modules, avec détection du secteur 230 V
 
+> **Remplacé le 21/12/2026** : la cible est maintenant le boîtier du commerce LK-DR03, avec les cartes rév. 0.4
+> (65 × 82 et 65 × 38 mm), voir [hardware/boitier-lk-dr03/](/hardware/boitier-lk-dr03/). Ce dossier décrit les cartes
+> rév. 0.3 (65 × 84 et 65 × 40 mm). Ses scripts lisent `kicad-din/implantation.json`, qui décrit désormais la
+> rév. 0.4 : ne pas les relancer sans les adapter.
+
 Boîtier 71 × 90 × 58 mm (4 modules). C'est la cible actuelle. Elle reprend tout le concept 3 modules
 ([../hutschiene-3m/](../hutschiene-3m/)) et ajoute l'entrée 230 V qui dit si le secteur public est là, et son
 voyant en façade. Le passage à 4 modules donne la place d'isoler cette entrée du reste.

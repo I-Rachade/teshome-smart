@@ -28,7 +28,7 @@ Ferrite 330 Ω 0402 (BLM15EX331),"FB2,FB3",L_0402_1005Metric,BLM15EX331SN1,
 "Embase 2 pts 3,5 mm",J1,"PhoenixContact_MC_1,5_2-G-3.5_1x02_P3.50mm_Horizontal","MC 1,5/2-G-3,5",
 RJ45 LAN + transfo,J2,RJ45_Hanrun_HR911105A_Horizontal,HR911105A,C12074
 "Embase 10 pts 3,5 mm",J3,"PhoenixContact_MC_1,5_10-G-3.5_1x10_P3.50mm_Horizontal","MC 1,5/10-G-3,5",
-"Embase 2 pts 5,08 mm 300 V",J8,"PhoenixContact_MSTBA_2,5_2-G-5,08_1x02_P5.08mm_Horizontal","MSTBA 2,5/2-G-5,08",
+"Embase 2 pts 5,08 mm 320 V",J8,"PhoenixContact_MC_1,5_2-G-5.08_1x02_P5.08mm_Horizontal","MC 1,5/2-G-5,08",
 "FFC 30 voies 0,5 mm",J9,Hirose_FH12-30S-0.5SH_1x30-1MP_P0.50mm_Horizontal,FH12-30S-0.5SH(55),
 "47 µH, 1,5 A",L1,L_Bourns_SRR1260,SRR1260-470M,C1329363
 "2,2 µH",L2,L_1210_3225Metric,,

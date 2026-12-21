@@ -1,15 +1,17 @@
 # Matériel TES-HOME Hub
 
-Deux versions. La cible actuelle est la version **rail DIN 4 modules** (schéma rév. 0.3, deux cartes routées
-dans [kicad-din/](kicad-din/), boîtier dans [hutschiene-4m/](hutschiene-4m/)). La première version « de
+Deux versions. La cible actuelle est la version **rail DIN 4 modules** dans le boîtier du commerce **LK-DR03**
+(88 × 72 × 59 mm) : schéma rév. 0.3, deux cartes rév. 0.4 routées dans [kicad-din/](kicad-din/), boîtier et
+contrôle d'encombrement dans [boitier-lk-dr03/](boitier-lk-dr03/). La première version « de
 bureau » (rév. 0.1, une carte de 100 × 70 mm et un boîtier à imprimer) est gardée plus bas pour mémoire.
 Rien n'est encore fabriqué : les cartes doivent être relues par un électronicien avant la commande.
 
 | Fichier | Contenu |
 | --- | --- |
 | [schema/teshome-hub-rev0.3.pdf](schema/teshome-hub-rev0.3.pdf) | Schéma électrique rév. 0.3, 7 feuilles (alimentation et mesure batterie, ESP32-S3 + H2, Ethernet, liaisons Felicity, interface et voyant secteur, shunt, CAN et détection du secteur 230 V, nappe entre les deux cartes). Base de la version rail DIN |
-| [kicad-din/](kicad-din/) | Version rail DIN : les deux cartes KiCad routées et contrôlées, leurs vues, et les fichiers de fabrication JLCPCB (Gerber, perçages, nomenclature, positions) |
-| [hutschiene-4m/](hutschiene-4m/) | Version rail DIN 4 modules : boîtier avec ses découpes, aperçus légendés des deux cartes, rendus. Le modèle suit le placement réel de KiCad |
+| [kicad-din/](kicad-din/) | Version rail DIN : les deux cartes KiCad rév. 0.4 (65 × 82 et 65 × 38 mm) routées et contrôlées, leurs vues, et les fichiers de fabrication JLCPCB (Gerber, perçages, nomenclature, positions) |
+| [boitier-lk-dr03/](boitier-lk-dr03/) | Boîtier LK-DR03 : plans des découpes pour le vendeur (rév. B, 5 feuilles), contrôle des cartes dans le boîtier (coupe, vue du fond, cotes de montage) |
+| [hutschiene-4m/](hutschiene-4m/) | Boîtier rail DIN 4 modules supposé de 71 × 90 × 58 mm, pour les cartes rév. 0.3 : découpes, aperçus légendés, rendus, et le boîtier à imprimer en 3D. Gardé pour mémoire, pas encore refait pour les cartes rév. 0.4 |
 | [hutschiene-3m/](hutschiene-3m/) | Concept rail DIN 3 modules précédent, sans la détection du secteur. Gardé pour mémoire |
 | [schema/teshome-hub-rev0.1.pdf](schema/teshome-hub-rev0.1.pdf) | Schéma rév. 0.1, celui de la carte de bureau routée ci-dessous |
 | [schema/netlist.csv](schema/netlist.csv) | Liste des 109 réseaux et de leurs points (rév. 0.3) |

@@ -1,9 +1,9 @@
 """
-Cartes TES-HOME Hub rév. 0.3, version rail DIN 4 modules, dans KiCad 7.
+Cartes TES-HOME Hub rév. 0.4, version rail DIN 4 modules pour le boîtier LK-DR03 (88 × 72 × 59 mm), dans KiCad 7.
 
-  carte A « puissance et bus », 65 × 84 mm : alimentation 10-60 V, Ethernet, RS485 isolé, RS232, CAN isolé,
+  carte A « puissance et bus », 65 × 82 mm : alimentation 10-60 V, Ethernet, RS485 isolé, RS232, CAN isolé,
           mesures de la batterie, horloge, buzzer, détection du secteur 230 V (zone isolée) ;
-  carte B « radio et façade », 65 × 40 mm : ESP32-S3, ESP32-H2, voyants, boutons, USB-C.
+  carte B « radio et façade », 65 × 38 mm : ESP32-S3, ESP32-H2, voyants, boutons, USB-C.
   Les deux cartes sont reliées par une nappe FFC 30 voies (J9 sur A, J10 sous B).
 
 Source unique : schema.py (réseaux, passifs, répartition CARTE_B, ordre de la nappe FFC) et les tables de
@@ -41,7 +41,7 @@ OUT = os.path.normpath(os.path.join(HERE, "..", "kicad-din"))
 FPL = carte.FPL
 MM = pcbnew.FromMM
 T = pcbnew.ToMM
-REV = "0.3"
+REV = "0.4"
 
 # ---------------------------------------------------------------------------------------------
 # Brochages
@@ -73,8 +73,9 @@ ACTIVE = {
             "150141M173100"),
     "J1": (MC.format(n=2), {"1": "VIN_RAW", "2": "GND"}, "Embase 2 pts 3,5 mm", "MC 1,5/2-G-3,5"),
     "J3": (MC.format(n=10), J3_PINS, "Embase 10 pts 3,5 mm", "MC 1,5/10-G-3,5"),
-    "J8": ("Connector_Phoenix_MSTB:PhoenixContact_MSTBA_2,5_2-G-5,08_1x02_P5.08mm_Horizontal",
-           {"1": "AC_L_IN", "2": "AC_N"}, "Embase 2 pts 5,08 mm 300 V", "MSTBA 2,5/2-G-5,08"),
+    # Embase basse (MC 1,5, 320 V) : la MSTBA 2,5 et sa fiche (15 mm) ne passent pas sous le gradin du LK-DR03
+    "J8": ("Connector_Phoenix_MC_HighVoltage:PhoenixContact_MC_1,5_2-G-5.08_1x02_P5.08mm_Horizontal",
+           {"1": "AC_L_IN", "2": "AC_N"}, "Embase 2 pts 5,08 mm 320 V", "MC 1,5/2-G-5,08"),
     "J5": ("Connector_USB:USB_C_Receptacle_GCT_USB4115-03-C", USB_PINS, "USB-C vertical", "USB4115-03-C"),
     "J9": (FFC_FP, {}, "FFC 30 voies 0,5 mm", "FH12-30S-0.5SH(55)"),
     "J10": (FFC_FP, {}, "FFC 30 voies 0,5 mm", "FH12-30S-0.5SH(55)"),
@@ -152,20 +153,20 @@ def iso_island(a1, a2, b1, b2, s=11.0, t=23.2, top=29.0, wl=1.0, wu=1.2):
 
 RS485 = iso_island(28.2, 35.45, 23.9, 37.1)
 CAN = iso_island(46.95, 56.45, 44.4, 57.6)
-# Zone 230 V de la carte A : cuivre secteur pour x ≥ 41 et y ≥ 60 ; fossé de 8 mm sans cuivre autour.
-MAINS = {"x": 41.0, "y": 60.0, "gap": 8.0}
-MAINS_RING = [(33.05, 52.0), (W + 0.5, 52.0), (W + 0.5, 60.0), (40.95, 60.0), (40.95, 84.5), (33.05, 84.5)]
-MAINS_ALL = [(33.05, 52.0), (W + 0.5, 52.0), (W + 0.5, 84.5), (33.05, 84.5)]
-LV_A = [(-0.5, -0.5), (W + 0.5, -0.5), (W + 0.5, 52.0), (33.0, 52.0), (33.0, 84.5), (-0.5, 84.5)]
-SLOT = (37.0, 69.3, 77.3, 1.5)            # fente fraisée sous U13 : x du centre, y bas, y haut, largeur
+# Zone 230 V de la carte A : cuivre secteur pour x ≥ 41 et y ≥ 58 ; fossé de 8 mm sans cuivre autour.
+MAINS = {"x": 41.0, "y": 58.0, "gap": 8.0}
+MAINS_RING = [(33.05, 50.0), (W + 0.5, 50.0), (W + 0.5, 58.0), (40.95, 58.0), (40.95, 82.5), (33.05, 82.5)]
+MAINS_ALL = [(33.05, 50.0), (W + 0.5, 50.0), (W + 0.5, 82.5), (33.05, 82.5)]
+LV_A = [(-0.5, -0.5), (W + 0.5, -0.5), (W + 0.5, 50.0), (33.0, 50.0), (33.0, 82.5), (-0.5, 82.5)]
+SLOT = (37.0, 67.3, 75.3, 1.5)            # fente fraisée sous U13 : x du centre, y bas, y haut, largeur
 FFC_Y = 47.5                               # centre de J9 sur la carte A
 B_OFFSET_Y = 22.0                          # y carte A = y carte B + 22 (carte B centrée sur la façade)
 
 CARTES = {
     "a": {
-        "nom": "carte-a", "titre": "TES-HOME Hub DIN - carte A", "D": 84.0,
-        "trous": {"H1": (2.5, 20.3), "H2": (62.5, 47.5), "H3": (2.5, 81.5), "H4": (28.0, 81.5),     # vis
-                  "H5": (2.5, 33.0), "H6": (62.5, 35.5), "H7": (30.3, 56.5)},                       # entretoises
+        "nom": "carte-a", "titre": "TES-HOME Hub DIN - carte A", "D": 82.0,
+        "trous": {"H1": (2.5, 20.3), "H2": (62.5, 47.5), "H3": (2.5, 79.5), "H4": (28.0, 79.5),     # vis
+                  "H5": (2.4, 31.0), "H6": (62.5, 35.5), "H7": (30.3, 54.5)},                       # entretoises
         # ref: ("c", x, y, rot) centre ; ("pad", n°, x, y, rot) pastille ; ("rect", (x, y, l, h), rot) corps
         "fixes": {
             "J2": ("rect", (1.25, -4.1, 16.14, 21.4), 0),
@@ -177,11 +178,11 @@ CARTES = {
             "F1": ("c", 20.8, 14.2, 90),
             "D1": ("c", 19.6, 21.5, 90),
             "Q1": ("c", 19.6, 29.6, 90),
-            "U1": ("c", 21.0, 62.0, 180), "C1A": ("c", 20.5, 55.0, 0), "C1B": ("c", 25.4, 55.0, 0),
+            "U1": ("c", 21.0, 60.0, 180), "C1A": ("c", 20.5, 53.0, 0), "C1B": ("c", 25.4, 53.0, 0),
             # C2 (amorçage) collé aux broches 7 et 8 de U1 : une pastille en face de chaque broche
-            "C2": ("c", 16.2, 60.73, 270),
-            "L1": ("c", 8.2, 62.0, 180),
-            "U2": ("c", 19.0, 71.5, 0),
+            "C2": ("c", 16.2, 58.73, 270),
+            "L1": ("c", 8.2, 60.0, 180),
+            "U2": ("c", 19.0, 69.5, 0),
             "U10": ("c", 28.5, 36.5, 0),
             "U7": ("c", 50.5, 39.6, 90),
             "U9": ("c", 59.8, 41.0, 0),
@@ -190,19 +191,19 @@ CARTES = {
             "F2": ("c", 60.35, 14.0, 90), "F3": ("c", 62.85, 14.0, 90),
             "D10": ("c", 60.35, 18.8, 90), "D11": ("c", 62.85, 18.8, 270),
             "J9": ("c", 32.5, FFC_Y, 0),
-            "BZ1": ("c", 10.5, 77.5, 0),
+            "BZ1": ("c", 10.5, 75.5, 0),
             # zone 230 V
-            "J8": ("pad", "1", 55.54, 75.0, 180),
-            "U13": ("c", 37.0, 73.3, 180),
-            "R42": ("c", 45.3, 69.6, 180), "R40": ("c", 49.9, 69.6, 180), "R39": ("c", 54.5, 69.6, 180),
-            "F4": ("pad", "1", 62.5, 74.5, 270),
-            "RV1": ("pad", "1", 58.5, 62.0, 180),
+            "J8": ("pad", "1", 55.54, 73.0, 180),
+            "U13": ("c", 37.0, 71.3, 180),
+            "R42": ("c", 45.3, 67.6, 180), "R40": ("c", 49.9, 67.6, 180), "R39": ("c", 54.5, 67.6, 180),
+            "F4": ("pad", "1", 62.5, 72.5, 270),
+            "RV1": ("pad", "1", 58.5, 60.0, 180),
         },
         "pres": {
-            "R8": (19.6, 35.2), "R35": (19.6, 39.4), "D2": (17.5, 37.6), "R1": (21.0, 37.6), "R2": (26.0, 63.5),
-            "R3": (26.0, 65.2), "R4": (26.0, 61.8), "R5": (17.0, 66.8), "R6": (21.0, 66.8),
-            "C3": (4.0, 71.0), "D3": (9.5, 71.0), "C4": (14.5, 71.0), "L2": (23.8, 71.5), "C5": (24.0, 75.0),
-            "R7": (19.0, 74.5), "R9": (24.0, 33.5), "C6": (26.0, 33.5), "D9": (32.5, 34.5), "C28": (33.0, 37.5),
+            "R8": (19.6, 35.2), "R35": (19.6, 39.4), "D2": (17.5, 37.6), "R1": (21.0, 37.6), "R2": (26.0, 61.5),
+            "R3": (26.0, 63.2), "R4": (26.0, 59.8), "R5": (17.0, 64.8), "R6": (21.0, 64.8),
+            "C3": (4.0, 69.0), "D3": (9.5, 69.0), "C4": (14.5, 69.0), "L2": (23.8, 69.5), "C5": (24.0, 73.0),
+            "R7": (19.0, 72.5), "R9": (24.0, 33.5), "C6": (26.0, 33.5), "D9": (32.5, 34.5), "C28": (33.0, 37.5),
             "Y1": (10.3, 40.5), "C11": (6.5, 40.5), "C12": (14.0, 40.5), "R13": (14.5, 26.5), "R16": (2.4, 37.5),
             "C13": (10.3, 33.0), "C24": (8.0, 43.5), "C25": (12.0, 43.5),
             "R31": (6.5, 24.2), "R32": (10.0, 24.2), "R33": (6.5, 22.2), "R34": (10.0, 22.2),
@@ -214,25 +215,25 @@ CARTES = {
             "C17": (45.5, 44.0), "C18": (48.5, 44.6), "C19": (51.5, 44.6), "C20": (54.5, 44.6), "C21": (55.5, 35.0),
             "D7": (59.0, 45.0), "Y2": (62.5, 43.8), "C22": (58.0, 37.0), "R23": (39.0, 35.5),
             "R24": (39.0, 37.0), "R25": (39.0, 38.5),
-            "Q2": (19.0, 79.5), "D8": (19.0, 76.8), "R30": (22.8, 79.5),
-            "R41": (28.5, 71.5), "C34": (28.5, 73.5),
+            "Q2": (19.0, 77.5), "D8": (19.0, 74.8), "R30": (22.8, 77.5),
+            "R41": (28.5, 69.5), "C34": (28.5, 71.5),
         },
         # rectangles réservés (x0, y0, x1, y1) : marquage des bornes, passage de la nappe devant J9
-        "reserves": [(17.3, 9.85, 64.8, 11.45), (24.3, FFC_Y - 8.2, 40.7, FFC_Y - 4.9), (17.2, 41.0, 21.4, 52.5)],
+        "reserves": [(17.3, 9.85, 64.8, 11.45), (24.3, FFC_Y - 8.2, 40.7, FFC_Y - 4.9), (17.2, 41.0, 21.4, 50.5)],
     },
     "b": {
-        "nom": "carte-b", "titre": "TES-HOME Hub DIN - carte B", "D": 40.0,
-        "trous": {"H1": (2.5, 11.0), "H2": (62.5, 13.5)},
+        "nom": "carte-b", "titre": "TES-HOME Hub DIN - carte B", "D": 38.0,
+        "trous": {"H1": (2.4, 9.0), "H2": (62.5, 13.5)},
         # 3e entretoise (nylon) dans la zone sans cuivre de l'antenne du S3 : simple découpe ronde, sans pastille
-        "decoupes": [(30.3, 34.5, 2.2)],
+        "decoupes": [(30.3, 32.5, 2.2)],
         "fixes": {
-            "U3": ("rect", (1.5, 14.0, 18.0, 25.5), 0),      # module au ras du bord haut (corps réel y 14,5 à 40,0)
-            "U4": ("rect", (50.5, 23.4, 13.2, 16.6), 0),
-            "J5": ("c", 8.5, 5.0, 0),
-            "D6": ("c", 22.4, 12.0, 0),
-            "D13": ("c", 42.6, 12.0, 0),
+            "U3": ("rect", (1.5, 12.0, 18.0, 25.5), 0),      # module au ras du bord haut (corps réel y 12,5 à 38,0)
+            "U4": ("rect", (50.5, 21.4, 13.2, 16.6), 0),
+            "J5": ("c", 9.8, 5.0, 0),
+            "D6": ("c", 22.4, 10.0, 0),
+            "D13": ("c", 42.6, 10.0, 0),
             "SW1": ("c", 32.5, 7.0, 0),
-            "SW2": ("c", 47.0, 6.5, 0),
+            "SW2": ("c", 48.0, 5.0, 0),
             "J10": ("c", 32.5, FFC_Y - B_OFFSET_Y, "dessous"),
         },
         "pres": {
@@ -243,7 +244,7 @@ CARTES = {
         },
         "reserves": [],
         # antennes : aucun cuivre ni composant (x0, y0, x1, y1)
-        "antennes": [(-0.5, 33.6, 24.6, 40.5), (45.4, 34.6, W + 0.5, 40.5)],
+        "antennes": [(-0.5, 31.6, 24.6, 38.5), (45.4, 32.6, W + 0.5, 38.5)],
     },
 }
 
@@ -471,7 +472,7 @@ class Builder:
                 if not (r[0] >= a[0] and r[1] >= a[1] and r[2] <= a[2] and r[3] <= a[3]):
                     return False
             else:
-                forb = RS485["forbidden"] + CAN["forbidden"] + [(32.7, 51.7, W + 1, self.D + 1)]
+                forb = RS485["forbidden"] + CAN["forbidden"] + [(32.7, 49.7, W + 1, self.D + 1)]
                 if any(hit(r, f) for f in forb):
                     return False
         else:
@@ -652,12 +653,12 @@ class Builder:
             for layer in (pcbnew.F_SilkS, pcbnew.B_SilkS):
                 self.silk_line((mx - 0.5, self.D - 0.4), (mx - 0.5, my - 0.5), 0.4, layer)
                 self.silk_line((mx - 0.5, my - 0.5), (W - 0.4, my - 0.5), 0.4, layer)
-            self.text("230 V~", 47.0, 64.2, 1.6)
-            self.text("DANGER", 47.0, 61.9, 1.1)
-            self.text("N   L", 53.0, 66.6, 1.2)
-            self.text("DANGER 230 V~", 52.5, 80.0, 1.6, pcbnew.B_SilkS)
+            self.text("230 V~", 47.0, 62.2, 1.6)
+            self.text("DANGER", 47.0, 59.9, 1.1)
+            self.text("N   L", 53.0, 64.6, 1.2)
+            self.text("DANGER 230 V~", 52.5, 78.0, 1.6, pcbnew.B_SilkS)
             self.text("TES-HOME Hub DIN A rev " + REV, 10.6, 50.3, 0.8)
-            self.text("TES-HOME Hub DIN  carte A  rev " + REV, 17.0, 66.0, 1.1, pcbnew.B_SilkS)
+            self.text("TES-HOME Hub DIN  carte A  rev " + REV, 17.0, 64.0, 1.1, pcbnew.B_SilkS)
         else:
             self.zone("GND", [pcbnew.In1_Cu], full)
             self.zone("+3V3", [pcbnew.In2_Cu], full)
@@ -791,6 +792,9 @@ def placer():
     return 0
 
 
+ASCII_NETS = {"USB_D−": "USB_DMINUS"}
+
+
 def dsn():
     """Copies de routage pour Freerouting : sur la carte A, la zone 230 V est interdite et ses pastilles
     sont sans réseau (ces pistes sont tracées à la main par finir())."""
@@ -821,6 +825,8 @@ def dsn():
         path = os.path.join(rdir, nom + ".dsn")
         ok = pcbnew.ExportSpecctraDSN(board, path)
         txt = open(path, encoding="utf-8").read().replace("(type route)", "(type protect)")   # pistes déjà tracées : figées
+        for net, ascii_ in ASCII_NETS.items():      # Freerouting 1.9 bloque à l'ouverture sur un nom de réseau non ASCII
+            txt = txt.replace(net, ascii_)
         open(path, "w", encoding="utf-8").write(txt)
         print(nom, "DSN", ok, "classe de GND :", classes, "classe de VIN :", ht)
     return 0
@@ -837,7 +843,7 @@ def attach(key, board):
 
 
 def mains_tracks(b):
-    """Pistes de la zone 230 V, tracées à partir des pastilles. Tout reste à x ≥ 41 et y ≥ 60."""
+    """Pistes de la zone 230 V, tracées à partir des pastilles. Tout reste à x ≥ 41 et y ≥ 58."""
     def tr(net, pts, layer=pcbnew.F_Cu, width=1.0):
         for p, q in zip(pts, pts[1:]):
             t = pcbnew.PCB_TRACK(b.board)
@@ -911,7 +917,7 @@ def import_ses(board, ses_path):
             seen.add((t.GetLayer(), tuple(k)))
     n_t = n_v = n_dup = 0
     for netnode in I.find(I.find(routes, "network_out")[0], "net"):
-        net = board.FindNet(netnode[1])
+        net = board.FindNet({v: k for k, v in ASCII_NETS.items()}.get(netnode[1], netnode[1]))
         if net is None:
             raise SystemExit(f"réseau inconnu dans la carte : {netnode[1]}")
         for wire in I.find(netnode, "wire"):
@@ -1086,9 +1092,25 @@ def finir():
         else:
             b.zone("GND", [pcbnew.F_Cu, pcbnew.B_Cu], full)
         pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        rapport = os.path.join(OUT, nom + "-drc.txt")
+        kinds = drc(board, rapport)
+        for _tour in range(3):                 # liaisons laissées par Freerouting : petit routeur en grille
+            if not kinds.get("unconnected_items"):
+                break
+            import completer
+            print(nom, "liaisons terminées par completer.py :", completer.completer(board, rapport))
+            if key == "a":                     # une piste ajoutée peut couper un îlot : vias de couture en plus
+                for net_, poly_ in (("GND_ISO", RS485["inner"]), ("GND_CAN", CAN["inner"])):
+                    try:
+                        coudre(b, net_, poly_, n=12)
+                    except SystemExit:          # îlot déjà cousu : plus de place, rien à ajouter
+                        pass
+            pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+            kinds = drc(board, rapport)
+            pcbnew.SaveBoard(pcb, board)       # enregistré à chaque tour : rien de perdu si on interrompt
         pcbnew.SaveBoard(pcb, board)
         write_project(pcb)
-        kinds = drc(board, os.path.join(OUT, nom + "-drc.txt"))
+        kinds = drc(board, rapport)
         print(nom, "DRC :", kinds or "aucune erreur")
     return 0
 

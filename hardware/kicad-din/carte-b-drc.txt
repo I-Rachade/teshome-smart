@@ -1,11 +1,10 @@
 ** Drc report for /home/user/teshome-smart/hardware/kicad-din/carte-b.kicad_pcb **
-** Created on 2026-12-19 06:39:17 **
+** Created on 2026-12-21 09:04:21 **
 
 ** Found 6 DRC violations **
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; Severity: warning
-    @(13.1875 mm, 34.0000 mm): Reference 'U8'
-    @(12.7700 mm, 32.9800 mm): Line on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; Severity: warning
+    @(34.0000 mm, 36.7000 mm): PCB Text 'TES-HOME Hub DIN  carte B  rev 0.4' on F.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; Severity: warning
     @(57.1000 mm, 11.1500 mm): Reference 'U4'

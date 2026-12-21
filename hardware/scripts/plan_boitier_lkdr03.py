@@ -6,7 +6,8 @@ publié par le vendeur. Les autres lignes du boîtier (gradins, plan de la carte
 sur ce même plan : elles servent seulement au dessin et ne sont pas cotées.
 Les positions des découpes viennent de hardware/kicad-din/implantation.json, cartes centrées dans le boîtier.
 
-Sortie : hardware/boitier-lk-dr03/*.svg, *.png, et un PDF de quatre feuilles.
+Sortie : hardware/boitier-lk-dr03/*.svg, *.png, et un PDF de cinq feuilles.
+Rév. B (21/12/2026) : cartes rév. 0.4 sur entretoises de 6 mm, feuille 5 (perçage du fond, colonnettes).
 """
 import json
 import pathlib
@@ -16,8 +17,8 @@ import cairosvg
 RACINE = pathlib.Path(__file__).resolve().parents[1]
 IMPL = json.loads((RACINE / "kicad-din" / "implantation.json").read_text())
 SORTIE = RACINE / "boitier-lk-dr03"
-REV = "A"
-DATE = "2026-12-19"
+REV = "B"
+DATE = "2026-12-21"
 
 # --- Boîtier, d'après le plan du vendeur -------------------------------------------------------------
 W, H, D = 72.0, 87.5, 58.7           # cotés par le vendeur
@@ -27,7 +28,7 @@ FENTE_W, FENTE_H = 57.1, 5.5         # cotés par le vendeur
 GRADIN2_Y = 13.1                     # début du 2e gradin, depuis chaque extrémité
 FENTE_Y = 2.5                        # bord de la fente, depuis l'extrémité
 Z_DOS, Z_G1, Z_G2 = 4.1, 30.2, 49.4  # dos du socle, dessus du 1er gradin, dessus du 2e gradin
-Z_CARTE = 14.6                       # dessus de la carte posée sur les colonnettes (13,0 + 1,6)
+Z_CARTE = 13.7                       # dessus de la carte A : fond 6,1 + entretoises 6 mm + carte 1,6 (rév. 0.4)
 Z_TOIT1 = 28.2                       # dessous du toit du 1er gradin
 
 # --- Cartes, centrées dans le boîtier ---------------------------------------------------------------
@@ -94,7 +95,7 @@ class Feuille:
                   f'stroke-width="0.35"/>']
         self.texte(10, 13.5, "TES-HOME Smart Hub: customisation of DIN-rail enclosure LK-DR03", 4.0, gras=True)
         self.texte(10, 19.5, titre, 3.1)
-        self.texte(10, hauteur - 9, f"Sheet {numero}/4   Rev {REV}   {DATE}   Dimensions in mm, general tolerance ±0.2",
+        self.texte(10, hauteur - 9, f"Sheet {numero}/5   Rev {REV}   {DATE}   Dimensions in mm, general tolerance ±0.2",
                    2.8)
         self.texte(largeur - 10, hauteur - (9 if largeur > 250 else 14),
                    "PRELIMINARY: do not machine before our written approval", 2.8, ancre="end", couleur=ROUGE,
@@ -268,7 +269,7 @@ def face_extremite(f, ox, oy, k, bas=True):
     # plan de la carte
     f.ligne(X(-W / 2 + 2), Z(Z_CARTE), X(W / 2 - 2), Z(Z_CARTE), "#2a7", 0.3, "2 1")
     f.texte(X(-W / 2) - 2, Z(Z_CARTE) + 1, "PCB top", 2.6, "end", "#2a7")
-    f.texte(X(-W / 2) - 2, Z(Z_CARTE) + 4.5, "(from your 3D file)", 2.2, "end", "#2a7")
+    f.texte(X(-W / 2) - 2, Z(Z_CARTE) + 4.5, "(on 6 mm standoffs)", 2.2, "end", "#2a7")
     f.texte(X(W / 2) + 3, Z((Z_DOS + Z_G1) / 2) + 1, "lower step:", 2.6, couleur=NOIR)
     f.texte(X(W / 2) + 3, Z((Z_DOS + Z_G1) / 2) + 4.5, "face to machine", 2.6, couleur=NOIR)
     f.texte(X(W / 2) + 3, Z((Z_G1 + Z_G2) / 2) + 1, "second step", 2.6, couleur=GRIS)
@@ -322,7 +323,7 @@ def feuille_haut():
     X, Z, boite = face_extremite(f, ox, oy, k, False)
     z0 = Z_CARTE - 2.0
     boite(HAUT[0], HAUT[1], z0, Z_TOIT1, couleur=ROUGE, ep=0.6, fond="#fde8ec", opacite=0.9)
-    boite(SEC[0], SEC[1], Z_CARTE, Z_CARTE + 8.57, couleur=NOIR, ep=0.3, fond="#f6d9a8")
+    boite(SEC[0], SEC[1], Z_CARTE, Z_CARTE + 9.0, couleur=NOIR, ep=0.3, fond="#f6d9a8")
     for x, t in ((J8N, "N"), (J8L, "L")):
         f.cercle(X(x), Z(Z_CARTE + 4.3), 1.6, NOIR, 0.25, "#fff")
         f.texte(X(x), Z(Z_CARTE + 10.4) + 1, t, 2.8, "middle")
@@ -343,7 +344,7 @@ def feuille_haut():
             "the lower step must stay closed", 3.0)
     f.texte(12, 182, "(no opening wider than 4 mm). If the standard LK-DR03 has openings there, please offer a closed "
             "version or a blanking part.", 3.0)
-    f.texte(12, 187, "Orange box: our mains header (12.2 wide × 8.6 high above the PCB), for information. "
+    f.texte(12, 187, f"Orange box: our mains header ({SEC[1] - SEC[0]:.1f} wide × about 9 high above the PCB), for information. "
             "Plug height to be confirmed by us.", 3.0, couleur=GRIS)
     return f
 
@@ -370,10 +371,65 @@ def feuille_marquage():
     return f
 
 
+# Fond : 4 trous pour les vis M2 de la carte A (vis par l'arrière dans des entretoises de 6 mm).
+# x depuis l'axe, y depuis le centre (vers le haut = vers le 230 V), en vue de face.
+TROUS_FOND = {h: (cx(A["trous"][h][0]), round(A["trous"][h][1] - A["hauteur"] / 2, 2)) for h in A["vis"]}
+
+
+def feuille_fond():
+    f = Feuille(210, 297, "Base: four holes to drill, four moulded posts to shorten. Front view, as sheet 1 "
+                "(looking through the front panel).", 5)
+    k = 2.0
+    ox, oy = 105, 128
+
+    def X(x):
+        return ox + x * k
+
+    def Y(y):
+        return oy - y * k
+    f.rect(X(-W / 2), Y(H / 2), W * k, H * k, r=0.8 * k)
+    f.rect(X(-W / 2 + 2), Y(H / 2 - 2), (W - 4) * k, (H - 4) * k, GRIS, 0.25)
+    f.rect(X(-A["largeur"] / 2), Y(A["hauteur"] / 2), A["largeur"] * k, A["hauteur"] * k, "#2a7", 0.3, tirets="2 1")
+    f.texte(X(0), Y(-A["hauteur"] / 2) - 3, "our PCB outline (65 × 82), for information", 2.6, "middle", couleur="#2a7")
+    f.rect(X(-W / 2) - 8, Y(35 / 2), W * k + 16, 35 * k, GRIS, 0.2, "#e6e6e6", tirets="1 1", opacite=0.5)
+    f.texte(X(W / 2) - 3, Y(35 / 2) + 4, "DIN rail 35 (behind the base)", 2.6, "end", GRIS)
+    for y in (H / 2 - 18.7, -(H / 2 - 18.7)):
+        f.ligne(X(-W / 2), Y(y), X(W / 2), Y(y), ROUGE, 0.25, "3 1.5")
+    f.texte(X(W / 2) + 2, Y(H / 2 - 18.7) + 1, "posts", 2.6, couleur=ROUGE)
+    f.texte(X(W / 2) + 2, Y(-(H / 2 - 18.7)) + 1, "posts", 2.6, couleur=ROUGE)
+    for h, (x, y) in TROUS_FOND.items():
+        f.cercle(X(x), Y(y), 1.1 * k, ROUGE, 0.5, "#fde8ec")
+        f.texte(X(x) + (4 if x < 0 else -4), Y(y) - 3, h.replace("H", "B"), 3.4, "start" if x < 0 else "end", ROUGE, True)
+    f.ligne(X(-W / 2 - 3), Y(0), X(W / 2 + 3), Y(0), GRIS, 0.18, "6 1.5 1 1.5")
+    f.ligne(X(0), Y(H / 2 + 3), X(0), Y(-H / 2 - 3), GRIS, 0.18, "6 1.5 1 1.5")
+    f.texte(X(0), Y(H / 2) - 4, "TOP END (230 V)", 3.0, "middle", GRIS, italique=True)
+    f.texte(X(0), Y(-H / 2) + 7, "BOTTOM END (low voltage)", 3.0, "middle", GRIS, italique=True)
+    y0 = 236
+    cols = [14, 30, 90, 120, 150]
+    for c, t in zip(cols, ["Mark", "Feature", "x", "y", "Tolerance"]):
+        f.texte(c, y0 + 2, t, 3.0, gras=True)
+    f.ligne(12, y0 + 4, 198, y0 + 4, NOIR, 0.3)
+    for i, (h, (x, y)) in enumerate(TROUS_FOND.items()):
+        yy = y0 + 9.5 + i * 6
+        for c, t in zip(cols, [h.replace("H", "B"), "through hole Ø 2.2", f"{x:+.2f}", f"{y:+.2f}", "±0.15"]):
+            f.texte(c, yy, t, 3.0, couleur=ROUGE if c == cols[0] else NOIR, gras=c == cols[0])
+    lignes = [
+        "x from the centre line, y from the middle of the 87.5 length (positive towards the top end). Holes go through "
+        "the base;",
+        "M2 screws from the rail side into 6 mm nylon standoffs. Any moulded post that is higher than 12.0 mm "
+        "(measured from the",
+        "bottom of the rail hooks) must be cut down to 12.0 mm, or removed, so that the PCB rests on the standoffs "
+        "only.",
+    ]
+    for i, t in enumerate(lignes):
+        f.texte(12, y0 + 32 + i * 4.6, t, 2.6)
+    return f
+
+
 def main():
     SORTIE.mkdir(exist_ok=True)
     feuilles = [("1-front-openings", feuille_facade()), ("2-bottom-end", feuille_bas()),
-                ("3-top-end", feuille_haut()), ("4-printing", feuille_marquage())]
+                ("3-top-end", feuille_haut()), ("4-printing", feuille_marquage()), ("5-base", feuille_fond())]
     pdfs = []
     for nom, f in feuilles:
         svg = f.svg()
@@ -391,7 +447,7 @@ def main():
         for p in pdfs:
             p.unlink()
     except ImportError:
-        print("pypdf absent : les quatre PDF restent séparés")
+        print("pypdf absent : les PDF restent séparés")
     donnees = {
         "boitier": {"modele": "LK-DR03", "vendeur": "Shenzhen Shiny Enclosure Technology Co., Ltd.",
                     "largeur": W, "hauteur": H, "profondeur": D, "facade": [NEZ_W, NEZ_H]},
@@ -399,6 +455,7 @@ def main():
         "extremite_basse": {"ouverture_x": BAS, "rj45_x": RJ, "bornes_2_x": T2, "bornes_10_x": T10,
                             "broches": BROCHES_BAS},
         "extremite_haute": {"ouverture_x": HAUT, "embase_x": SEC, "N": J8N, "L": J8L},
+        "fond": {"trous_2_2": TROUS_FOND, "colonnettes": "coupées à 12,0 mm du fond des crochets (ou supprimées)"},
     }
     (SORTIE / "cotes.json").write_text(json.dumps(donnees, indent=1, ensure_ascii=False))
     print(json.dumps(donnees, ensure_ascii=False))

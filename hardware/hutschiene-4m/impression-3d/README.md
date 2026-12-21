@@ -1,5 +1,10 @@
 # Boîtier rail DIN à imprimer en 3D
 
+> **Remplacé le 21/12/2026** : la cible est maintenant le boîtier du commerce LK-DR03, avec les cartes rév. 0.4
+> (65 × 82 et 65 × 38 mm), voir [hardware/boitier-lk-dr03/](/hardware/boitier-lk-dr03/). Ce dossier décrit les cartes
+> rév. 0.3 (65 × 84 et 65 × 40 mm). Ses scripts lisent `kicad-din/implantation.json`, qui décrit désormais la
+> rév. 0.4 : ne pas les relancer sans les adapter.
+
 Boîtier de 4 modules, 71 × 90 × 58 mm, pour les cartes A et B de `hardware/kicad-din` (rév. 0.3), telles qu'elles
 sont routées aujourd'hui. Les pièces sont produites par `hardware/scripts/boitier_impression.py` à partir du
 placement réel des composants (`implantation.json`).
